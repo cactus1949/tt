@@ -1,0 +1,96 @@
+{
+  "version": "0.5",
+  "status": "ENGINEERING_PROTOTYPE_UNVALIDATED",
+  "materials": {
+    "housing": "PETG prototype",
+    "head": "PETG prototype",
+    "join_plate": "metal template",
+    "locating_pin": "metal",
+    "contact_pad": "silicone",
+    "feet": "silicone adhesive feet"
+  },
+  "printed": [
+    {
+      "file": "main_tray_2slot.stl",
+      "quantity_main_2slot": 1,
+      "quantity_per_extension": 0
+    },
+    {
+      "file": "main_base_2slot.stl",
+      "quantity_main_2slot": 1,
+      "quantity_per_extension": 0
+    },
+    {
+      "file": "main_cover_2slot.stl",
+      "quantity_main_2slot": 1,
+      "quantity_per_extension": 0
+    },
+    {
+      "file": "extension_tray_1slot.stl",
+      "quantity_main_2slot": 0,
+      "quantity_per_extension": 1
+    },
+    {
+      "file": "extension_base_1slot.stl",
+      "quantity_main_2slot": 0,
+      "quantity_per_extension": 1
+    },
+    {
+      "file": "extension_cover_1slot.stl",
+      "quantity_main_2slot": 0,
+      "quantity_per_extension": 1
+    },
+    {
+      "file": "slot_holder.stl",
+      "quantity_main_2slot": 2,
+      "quantity_per_extension": 1
+    },
+    {
+      "file": "usb_retaining_cap.stl",
+      "quantity_main_2slot": 2,
+      "quantity_per_extension": 1
+    },
+    {
+      "file": "harness_clip.stl",
+      "quantity_main_2slot": 1,
+      "quantity_per_extension": 1
+    },
+    {
+      "file": "short_press_head.stl",
+      "quantity_main_2slot": 2,
+      "quantity_per_extension": 1
+    }
+  ],
+  "implemented": [
+    "Unified rear cabin, low control lid and open front lip",
+    "USB shoulder cap with stacked mounting holes; assumed shouldered cable only",
+    "M3 adjustable hard-stop geometry, nominal screw top Z=60.77 mm",
+    "Common silicone foot plane Z=-54 mm; join plates above ground",
+    "Harness saddle and mounting posts; front cover support seats"
+  ],
+  "pending": [
+    "Purchase cable with matching shoulder; neck 4.2 x 10 mm and shoulder 6.5 x 12 mm are assumptions, not measured cable dimensions",
+    "USB insertion depth, connector side loads and pullout force",
+    "Power-key protrusion, force, stop setting, safe servo angle and stop lock; no force or stall validation",
+    "Matched servo horn fasteners, return/jam/cycle tests",
+    "Purchased electronics, real board holes, connector strain relief, wire diameter and power budget",
+    "Printer fits, thread method and screw lengths; cover stiffness and support tests",
+    "Single-slot print trials and charged-device thermal tests"
+  ],
+  "service_sequence": [
+    "Disconnect adapter and external USB; wait for all motion to stop",
+    "Remove Wi-Fi devices; undo two rear cover screws and lift cover vertically",
+    "Service servo/horn; adjust and lock stop only with power disconnected",
+    "For USB service: disconnect harness, remove the affected tray/base screws, support tray before removing base, then undo four holder screws",
+    "Install shouldered cable through cap, seat shoulder, then fasten cap/holder stack; check insertion depth before powering",
+    "Install feet and harness saddle; assemble metal join plates only with power off; do not hot-plug extensions"
+  ],
+  "dimensions_mm": {
+    "main_nominal_width": 154.0,
+    "nominal_width_6slot": 322.0,
+    "nominal_depth": 139.0,
+    "nominal_height_with_feet": 142.0
+  },
+  "printable_release": false,
+  "hardware_fasteners_not_fully_modelled": true
+}

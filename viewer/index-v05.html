@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>随身 Wi-Fi 唤醒充电架 · v0.5 工程样机观察台</title>
+<style>
+  :root { --bg:#e9edef; --panel:#f7f9f9; --ink:#30383d; --muted:#64747d; --line:#d7dfe2; --accent:#38677b; --soft:#e5eef2; --shell:#d9dfe1; --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:13px/1.55 -apple-system,"PingFang SC","Helvetica Neue",sans-serif; }
+  #app { display:grid; grid-template-columns:320px minmax(0,1fr); height:100%; }
+  aside { background:var(--panel); border-right:1px solid var(--line); overflow:auto; padding:22px 18px; }
+  .eyebrow { font:10px/1.4 var(--mono); letter-spacing:.12em; color:var(--muted); margin-bottom:8px; }
+  h1 { font:600 20px/1.35 "Avenir Next","PingFang SC",sans-serif; letter-spacing:-.035em; margin:0 0 8px; }
+  .sub,.note { color:var(--muted); font-size:12px; }
+  .draft { display:inline-block; color:var(--accent); background:var(--soft); border:1px solid #38677b44; border-radius:4px; padding:2px 7px; font:11px/1.5 var(--mono); }
+  .intro { margin:10px 0 14px; }
+  a { color:var(--accent); text-underline-offset:3px; }
+  fieldset { border:0; margin:0; padding:0; min-width:0; }
+  section { border-top:1px solid var(--line); margin-top:18px; padding-top:14px; }
+  h2 { font-size:12px; letter-spacing:.04em; margin:0 0 10px; font-weight:600; display:flex; align-items:center; justify-content:space-between; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+  .between { justify-content:space-between; }
+  button,select { font:inherit; color:var(--ink); border:1px solid var(--line); background:#fff; border-radius:6px; }
+  button { padding:7px 10px; cursor:pointer; }
+  button:hover { border-color:#bbc2cc; }
+  button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+  button.on { background:var(--soft); border-color:var(--accent); color:var(--accent); }
+  button:disabled,fieldset:disabled { opacity:.55; cursor:not-allowed; }
+  button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  select { padding:6px 8px; min-height:34px; }
+  #count { flex:1; }
+  label { display:flex; align-items:center; gap:7px; cursor:pointer; }
+  input { accent-color:var(--accent); }
+  input[type=checkbox] { width:15px; height:15px; margin:0; }
+  input[type=range] { display:block; width:100%; margin:8px 0 12px; cursor:pointer; }
+  .actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+  #bWake { grid-column:1/-1; }
+  .views { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-bottom:14px; }
+  .views button { padding:6px 3px; font-size:12px; }
+  .toggles { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin:12px 0; }
+  .wide { grid-column:1/-1; }
+  output { font:11px/1.4 var(--mono); color:var(--muted); }
+  .legend { display:flex; flex-wrap:wrap; gap:5px 12px; font-size:11px; color:var(--muted); }
+  .legend span { display:inline-flex; align-items:center; gap:5px; }
+  .legend i { width:9px; height:9px; border-radius:2px; border:1px solid #0002; }
+  #info { background:#f8f9fa; border:1px solid var(--line); border-radius:7px; padding:10px 12px; min-height:76px; }
+  #info b { display:block; margin-bottom:4px; }
+  #infoDesc { color:var(--muted); font-size:12px; }
+  #log { margin-top:10px; font:11px/1.6 var(--mono); background:#30383d; color:#d9e4e8; border-radius:7px; padding:11px 12px; min-height:90px; white-space:pre-wrap; }
+  .displayModes { display:flex; gap:5px; margin-bottom:12px; }
+  .displayModes button { flex:1; padding:6px 10px; }
+  .maintenance { margin:8px 0 0; color:var(--muted); font-size:11px; }
+  #labelNote { position:absolute; right:18px; bottom:16px; color:var(--muted); font:10px/1.5 var(--mono); pointer-events:none; text-align:right; }
+  #prototypeNote { max-width:66ch; }
+  @media (max-width:850px) { #labelNote { right:12px; bottom:34px; font-size:9px; } }
+  .simulation { color:var(--accent); font:10px/1.4 var(--mono); letter-spacing:.06em; }
+  .limit { padding:10px 0 0; margin:0; font-size:11px; color:var(--muted); }
+  main { min-width:0; min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; }
+  .stageHeader { display:flex; justify-content:space-between; align-items:center; gap:12px; border-bottom:1px solid var(--line); padding:15px 22px; }
+  .stageHeader strong { font-weight:600; }
+  #dims { color:var(--muted); font:11px/1.5 var(--mono); text-align:right; }
+  #viewport { position:relative; min-height:0; overflow:hidden; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; }
+  #hud { position:absolute; left:18px; bottom:16px; color:var(--muted); font-size:11px; pointer-events:none; }
+  #sectionHud { position:absolute; left:18px; top:15px; background:#ffffffdc; border:1px solid var(--line); padding:5px 9px; border-radius:5px; font:11px/1.5 var(--mono); pointer-events:none; }
+  #dataNotice { position:absolute; z-index:2; inset:24px; margin:auto; max-width:460px; height:fit-content; border:1px solid #38677b77; border-radius:8px; padding:18px; background:#fff; }
+  #dataNotice[hidden],#sectionHud[hidden] { display:none; }
+  .stageFooter { background:#ffffffb3; border-top:1px solid var(--line); padding:13px 22px 14px; }
+  .moduleRuler { display:flex; gap:4px; margin:8px 0; height:31px; }
+  .moduleRuler span { display:flex; justify-content:center; align-items:center; min-width:0; font-size:11px; border:1px solid var(--line); border-radius:4px; overflow:hidden; white-space:nowrap; }
+  .moduleRuler span:first-child { background:var(--soft); border-color:#38677b66; color:var(--accent); }
+  #ledStatus { display:flex; flex-wrap:wrap; gap:5px 12px; color:var(--muted); font:10px/1.5 var(--mono); }
+  .led { display:inline-flex; align-items:center; gap:5px; }
+  .led i { display:block; width:6px; height:6px; border-radius:50%; background:#6b7785; }
+  @media (max-width:1050px) { #app { grid-template-columns:290px minmax(0,1fr); } aside { padding:18px 14px; } .stageHeader { align-items:flex-start; flex-direction:column; gap:4px; padding:12px 16px; } #dims { text-align:left; } }
+  @media (max-width:700px) { html,body { height:auto; min-height:100%; } #app { height:auto; grid-template-columns:1fr; } main { grid-row:1; height:62svh; min-height:390px; } aside { overflow:visible; border-right:0; border-top:1px solid var(--line); padding:20px; } .stageHeader { flex-direction:row; align-items:center; padding:10px 14px; } .stageHeader strong { font-size:12px; } #dims { text-align:right; font-size:10px; } .stageFooter { padding:9px 14px; } #hud { left:12px; bottom:9px; font-size:10px; } .actions { grid-template-columns:repeat(3,1fr); } #bWake { grid-column:auto; } .toggles { grid-template-columns:1fr 1fr; } }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <div class="eyebrow">DESKTOP OBJECT / CAD OBSERVATORY</div>
+    <h1>随身 Wi-Fi<br>唤醒充电架</h1>
+    <span class="draft">v0.5 · ENGINEERING PROTOTYPE</span>
+    <p class="sub intro">两槽主机 + 单槽扩展。开放取放、独立隐藏短舵机、统一后机舱；深灰底座与浅灰可拆上壳。展示来自真实 CAD 零件导出。</p>
+    <p class="note" id="prototypeNote">未实物验证。扩展配置用于工程观察，不代表六槽可直接打印或已有防误按保证。下一步是单槽试装，不是整机定稿。</p>
+    <a href="trial.html">单槽试装观察 ↗</a>
+    <a href="h5.html">手机配置 H5 ↗</a>
+    <a href="index-v04.html">对照结构草案 v0.4 ↗</a>
+
+    <fieldset id="rackControls" aria-label="结构和模拟控制">
+      <section>
+        <h2>模块配置 <output id="widthOut">154 mm · 名义</output></h2>
+        <div class="row"><label for="count">显示槽数</label><select id="count"><option value="2" selected>2 槽 · 两槽主机</option><option value="3">3 槽 · 主机 + 1 扩展</option><option value="4">4 槽 · 主机 + 2 扩展</option><option value="6">6 槽 · 主机 + 4 扩展</option></select></div>
+        <p class="note">扩展节距 42 mm。切换槽数会停止演示并收起全部压头。</p>
+      </section>
+      <section>
+        <h2>观察方式</h2>
+        <div class="displayModes" role="group" aria-label="展示风格"><button data-display="product" class="on" aria-pressed="true">产品视图</button><button data-display="structure" aria-pressed="false">结构视图</button></div>
+        <div class="views"><button data-view="iso" class="on" aria-pressed="true">斜视</button><button data-view="front" aria-pressed="false">正面</button><button data-view="side" aria-pressed="false">侧面</button><button data-view="top" aria-pressed="false">俯视</button><button data-view="rear" aria-pressed="false">背面</button></div>
+        <div class="row between"><label for="explode">爆炸图 · 拆开看</label><output id="explodeOut" for="explode">0%</output></div>
+        <input id="explode" type="range" min="0" max="1" step="0.01" value="0">
+        <div class="toggles">
+          <label><input id="cCover" type="checkbox" checked>显示可拆外罩</label>
+          <label><input id="cDevice" type="checkbox" checked>显示设备</label>
+          <label><input id="cElec" type="checkbox" checked>显示电路板</label>
+          <label><input id="cGhost" type="checkbox">固定打印件半透明</label>
+          <label class="wide"><input id="cSection" type="checkbox">剖视 · CAD Y = 90.5 mm</label>
+          <label class="wide"><input id="cIsolate" type="checkbox" checked>剖视仅保留选定槽（含侧舵机舱）</label>
+        </div>
+        <div class="row"><label for="sectionSlot">剖视槽位</label><select id="sectionSlot"></select></div>
+        <p class="note">剖视从世界 +Z 方向观察；外罩可独立隐藏。蓝色短压头只绕各自舵机轴运动。产品 / 结构视图仅改变辅助线显示，不改变机构。</p>
+      </section>
+      <section>
+        <h2>动作演示 <span class="simulation">SIMULATION ONLY</span></h2>
+        <div class="row between"><label for="slot">动作槽位</label><select id="slot"></select></div>
+        <div class="row between"><label for="armAngle">压头 · 0 收起 / 100 按下</label><output id="poseOut" for="armAngle">0%</output></div>
+        <input id="armAngle" type="range" min="0" max="100" step="1" value="0">
+        <div class="actions"><button id="bInsert">插入演示</button><button id="bCharge">充电演示</button><button id="bWake" class="primary">短按唤醒演示</button></div>
+        <div class="row" style="margin-top:8px"><button id="bPressAll">全部依次短按</button><button id="bReset">复位 / 停止</button></div>
+        <div id="log" role="status" aria-live="polite">SIMULATION · 选择一个演示。此页不连接硬件。</div>
+        <p class="limit">350 ms 仅为短按动画占位，固件时长未校准。硅胶垫压缩是显示近似，不是受力验证。无真实充电、扫描或唤醒；SSID 缺失不能判断休眠。舵机寿命、按键受力安全与 USB 对位均需实测。</p>
+      </section>
+    </fieldset>
+    <section>
+      <h2>点选零件</h2>
+      <div id="info"><b id="infoName">点击模型上任意零件</b><span id="infoDesc">查看真实 CAD 零件名称、模块与工程说明。</span></div>
+      <div class="legend" style="margin-top:10px"><span><i style="background:#d9dfe1"></i>托盘 / 上壳</span><span><i style="background:#30383d"></i>底座</span><span><i style="background:#38677b"></i>短压头</span><span><i style="background:#46535b"></i>舵机 / 设备</span><span><i style="background:#49665f"></i>电路板</span><span><i style="background:#858f94"></i>金属紧固件</span></div>
+      <p id="maintenance" class="maintenance"></p>
+    </section>
+  </aside>
+  <main>
+    <header class="stageHeader"><strong>桌面器具观察台 / 05</strong><div id="dims">等待 v0.5 真实几何数据</div></header>
+    <div id="viewport">
+      <div id="dataNotice" role="alert" hidden></div>
+      <div id="sectionHud" hidden></div>
+      <div id="hud">单位 mm · 拖动旋转 / 滚轮缩放 / 右键平移</div>
+      <div id="labelNote">01–06 / 贴标建议 · 非几何刻字<br>状态颜色 / SIMULATION</div>
+    </div>
+    <footer class="stageFooter">
+      <div class="row between" style="margin:0"><span class="note" id="moduleSummary">两槽主机 · 无扩展</span><span class="simulation" id="animationStatus">SIMULATION · IDLE</span></div>
+      <div id="moduleRuler" class="moduleRuler" aria-label="模块配置"></div>
+      <div id="ledStatus" aria-label="模拟指示灯状态"></div>
+    </footer>
+  </main>
+</div>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="data.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const R = window.RACK, M = R && R.meta;
+  $('maintenance').textContent = '维护建议：断电 → 取出设备 → 拆罩 → 维修机构。访问底部维护接口前，先拆该槽底壳；顺序仍需样机验证。';
+  window.__rack = { getState: () => ({dataReady:false, version:M ? M.version : null, expectedVersion:'0.5', animation:{running:false}, leds:[]}) };
+  const buffers = new Map();
+  const triple = value => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
+  const metadataReady = (() => {
+    try {
+      if (!(M && M.version === '0.5' && M.n === 6 && M.main_n === 2 && M.main_w === 154 && M.cell_w === 42 && M.pitch === 42 &&
+        ['W','Y0','Y1','H','base_z0','ground_z','led_z','led_y','rest_deg','press_deg','button_z','pad_x','pad_top','pad_t'].every(key => Number.isFinite(M[key])) &&
+        M.ground_z < M.base_z0 && M.Y1 > M.Y0 && M.H > M.base_z0 &&
+        Array.isArray(M.pivots) && M.pivots.length === M.n && M.pivots.every(triple) &&
+        Array.isArray(M.slot_cx) && M.slot_cx.length === M.n && M.slot_cx.every(Number.isFinite) &&
+        Array.isArray(M.modules) && M.modules.length === 5 && M.modules.every(module => module && Number.isFinite(module.x) && Number.isFinite(module.width) && module.width > 0 && Number.isInteger(module.minSlots) && module.minSlots >= 2 && module.minSlots <= M.n) &&
+        Array.isArray(R.parts) && R.parts.length > 0 && R.geoms)) return false;
+      for (const part of R.parts) {
+        if (!(part && Object.hasOwn(R.geoms,part.geom) && triple(part.pos) && Number.isInteger(part.module) && part.module >= 0 && part.module < M.modules.length &&
+          (part.slot == null || Number.isInteger(part.slot) && part.slot >= 0 && part.slot < M.n) &&
+          (!['head','device'].includes(part.kind) || Number.isInteger(part.slot)) &&
+          (part.slot == null || part.module === (part.slot < M.main_n ? 0 : part.slot - M.main_n + 1)) && Number.isFinite(part.explode))) return false;
+        if (buffers.has(part.geom)) continue;
+        const source = R.geoms[part.geom];
+        if (!source || typeof source.pos !== 'string' || typeof source.idx !== 'string') return false;
+        const decode = value => Uint8Array.from(atob(value), c => c.charCodeAt(0)).buffer;
+        const pos = decode(source.pos), idx = decode(source.idx);
+        if (!pos.byteLength || pos.byteLength % 12 || !idx.byteLength || idx.byteLength % 12) return false;
+        const positions = new Float32Array(pos), indices = new Uint32Array(idx);
+        if (!positions.every(Number.isFinite) || !indices.every(index => index < positions.length / 3)) return false;
+        buffers.set(part.geom,{positions,indices});
+      }
+      return true;
+    } catch { return false; }
+  })();
+  if (!window.THREE || !THREE.OrbitControls || !metadataReady) {
+    $('rackControls').disabled = true;
+    $('dataNotice').hidden = false;
+    $('dataNotice').textContent = 'v0.5 查看器等待匹配且完整的 data.js 真实 CAD 导出（含 ground_z 脚垫落桌基准）。当前数据或本地运行库未就绪，不会用旧结构猜测新产品；请导出后刷新，或打开左侧 v0.4 离线对照。';
+    $('animationStatus').textContent = 'DATA NOT READY';
+    return;
+  }
+  THREE.ColorManagement.legacyMode = false; // Hex/CSS material colors are sRGB inputs, lighting stays linear.
+  const REST = THREE.MathUtils.degToRad(M.rest_deg), PRESS = THREE.MathUtils.degToRad(M.press_deg);
+  const viewport = $('viewport');
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true}); }
+  catch (error) {
+    $('rackControls').disabled = true; $('dataNotice').hidden = false;
+    $('dataNotice').textContent = '无法启动 WebGL。请在支持 WebGL 的浏览器中打开此离线查看器。';
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // Local vendor is Three r147: use outputEncoding, not the later outputColorSpace API.
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.physicallyCorrectLights = true;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.localClippingEnabled = true;
+  renderer.domElement.setAttribute('aria-label', 'v0.5 随身 Wi-Fi 充电架真实 CAD 工程样机，未实物验证');
+  viewport.appendChild(renderer.domElement);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#e9edef');
+  const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  controls.enableDamping = !reducedMotion.matches;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8999a1, 1.25));
+  const sun = new THREE.DirectionalLight(0xfffaf5, 2.6); sun.position.set(-180,430,260);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-420,right:420,top:420,bottom:-420,near:1,far:1500});
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias = -.00025; sun.shadow.normalBias = .25; sun.shadow.radius = 3;
+  scene.add(sun,sun.target);
+  const fill = new THREE.DirectionalLight(0xe4f1fa, 1.1); fill.position.set(300,180,-300); scene.add(fill);
+  // CAD (X,Y,Z) -> world (X,Z,-Y). Static geometry already has absolute CAD bases.
+  const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; scene.add(root);
+  const moduleGroups = M.modules.map((module, i) => {
+    const group = new THREE.Group(); group.name = module.id; group.userData.module = i;
+    root.add(group); return group;
+  });
+  // Presentation floor only: never added to the real-part picking list.
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),new THREE.MeshStandardMaterial({color:'#e9edef',roughness:1,metalness:0}));
+  ground.name = 'ground-plane'; ground.rotation.x = -Math.PI/2; ground.position.y = M.ground_z - .03; ground.receiveShadow = true; scene.add(ground);
+  const grid = new THREE.GridHelper(700,35,0xb9c6cc,0xd9e1e5);
+  grid.material.transparent = true; grid.material.opacity = .28;
+  grid.position.y = M.ground_z; grid.position.z = -(M.Y0 + M.Y1) / 2; scene.add(grid);
+  const ex = $('explode'), motion = $('armAngle'), slotSel = $('slot'), secSel = $('sectionSlot');
+  let activeCount = 2, activeWidth = M.main_w, view = 'iso', displayMode = 'product';
+  let token = 0, animation = {running:false, action:null, slot:null};
+  const pending = new Set(), breath = new Map();
+  const objs = [], motionGroups = [], deviceGroups = [], pads = Array.from({length:M.n}, () => []);
+  const poses = Array(M.n).fill(0), buttons = Array.from({length:M.n}, () => []);
+  const leds = [], ledStates = Array.from({length:M.n}, () => ({color:null, breathing:false}));
+  const ledLabels = [], geoCache = new Map();
+  let picked = null;
+  const slotModule = i => i < M.main_n ? 0 : i - M.main_n + 1;
+  const moduleVisible = i => activeCount >= M.modules[i].minSlots;
+  const spread = i => i * 20 * Number(ex.value);
+  const clipPlane = new THREE.Plane(new THREE.Vector3(0,0,-1), -90.5);
+  const leftPlane = new THREE.Plane(new THREE.Vector3(1,0,0), 0);
+  const rightPlane = new THREE.Plane(new THREE.Vector3(-1,0,0), 0);
+  let clippingPlanes = [];
+  const visibleInTree = mesh => {
+    for (let node = mesh; node; node = node.parent) if (!node.visible) return false;
+    return true;
+  };
+  const unclipped = point => clippingPlanes.every(plane => plane.distanceToPoint(point) >= -.01);
+
+  function geom(key) {
+    if (geoCache.has(key)) return geoCache.get(key);
+    const {positions,indices} = buffers.get(key);
+    const bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.BufferAttribute(positions,3));
+    bg.setIndex(new THREE.BufferAttribute(indices,1));
+    bg.computeVertexNormals(); bg.computeBoundingBox();
+    const result = {bg, edges:new THREE.EdgesGeometry(bg,28)};
+    geoCache.set(key,result); return result;
+  }
+  for (let i = 0; i < M.n; i++) {
+    const group = new THREE.Group(); group.name = `head-motion-${i}`;
+    group.position.fromArray(M.pivots[i]); group.rotation.y = REST;
+    group.userData.base = group.position.clone(); group.userData.slot = i;
+    moduleGroups[slotModule(i)].add(group); motionGroups.push(group);
+    const device = new THREE.Group(); device.name = `device-${i}`; device.userData.lift = 0;
+    moduleGroups[slotModule(i)].add(device); deviceGroups.push(device);
+  }
+  function materialFor(part) {
+    const family = {
+      print:{color:'#d9dfe1',roughness:.76,metalness:0},
+      cover:{color:'#d9dfe1',roughness:.62,metalness:0},
+      device:{color:'#46535b',roughness:.49,metalness:0},
+      elec:{color:'#49665f',roughness:.82,metalness:0},
+      buy:{color:'#858f94',roughness:.43,metalness:.65}
+    };
+    const properties = {...(family[part.group] || {color:part.color,roughness:.8,metalness:0})};
+    const key = `${part.id} ${part.geom}`;
+    if (part.group === 'print' && /base|bottom|cable_clip/.test(key)) properties.color = '#30383d';
+    if (part.kind === 'head' && part.group === 'print') properties.color = '#38677b';
+    if (/foot|(^|\s)pad\d*($|\s)|plugom/.test(key)) Object.assign(properties,{color:'#252d31',roughness:.96,metalness:0});
+    else if (/servo|horn|switch|wago|dc/.test(key)) Object.assign(properties,{color:'#46535b',roughness:.7,metalness:0});
+    // Only real purchased metal parts receive a metallic response; printed screws/stops stay polymer.
+    if (part.group === 'buy' && /screw|bolt|join_plate|locating_pin|(^|\s)plug\d*($|\s)/.test(key)) Object.assign(properties,{color:'#858f94',roughness:.38,metalness:.72});
+    // Closed CAD solids cast from back faces to avoid double-sided self-shadow acne.
+    return new THREE.MeshStandardMaterial({...properties,side:THREE.DoubleSide,shadowSide:THREE.BackSide});
+  }
+  for (const part of R.parts) {
+    const {bg,edges} = geom(part.geom);
+    const material = materialFor(part);
+    const mesh = new THREE.Mesh(bg,material); mesh.castShadow = true; mesh.receiveShadow = true;
+    const line = new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color:0x30383d,transparent:true,opacity:.055}));
+    mesh.add(line); mesh.name = part.id;
+    const isHead = part.kind === 'head', isDevice = part.kind === 'device';
+    const base = isHead ? new THREE.Vector3() : new THREE.Vector3(...part.pos);
+    mesh.userData = {part,line,base,originalColor:material.color.clone(),ghostable:part.group === 'cover' || (part.group === 'print' && !isHead),buttonLit:false};
+    mesh.position.copy(base);
+    const parent = isHead ? motionGroups[part.slot] : isDevice ? deviceGroups[part.slot] : moduleGroups[part.module];
+    parent.add(mesh); objs.push(mesh);
+    if (isHead && part.geom === 'pad') pads[part.slot].push(mesh);
+    if (isDevice && (part.geom === 'btn' || /button|power_key/.test(part.geom))) buttons[part.slot].push(mesh);
+  }
+  for (let i = 0; i < M.n; i++) {
+    // Flat proposed labels, NOT hardware, engraving or extra CAD parts. No fake LED spheres.
+    // Front CAD -Y face: put the number above/right of the existing indicator hole.
+    const textCanvas = document.createElement('canvas'); textCanvas.width = 128; textCanvas.height = 64;
+    const context = textCanvas.getContext('2d');
+    context.clearRect(0,0,128,64); context.fillStyle = '#ffffff'; context.font = '600 46px "SFMono-Regular", Consolas, monospace';
+    context.textAlign = 'center'; context.textBaseline = 'middle';
+    const number = String(i+1).padStart(2,'0'); context.fillText(number,64,32);
+    const texture = new THREE.CanvasTexture(textCanvas); texture.encoding = THREE.sRGBEncoding;
+    const led = new THREE.Mesh(new THREE.PlaneGeometry(10,5),new THREE.MeshStandardMaterial({map:texture,color:'#b9c4c9',emissive:0x000000,roughness:1,metalness:0,transparent:true,alphaTest:.08,depthWrite:false}));
+    led.name = `proposed-slot-label-${i}`; led.rotation.x = Math.PI/2;
+    led.position.set(M.slot_cx[i]+7,M.led_y-.1,M.led_z+5);
+    led.userData.annotation = true; led.userData.text = number;
+    moduleGroups[slotModule(i)].add(led); leds.push(led);
+    const label = document.createElement('span'); label.className = 'led';
+    const dot = document.createElement('i'), text = document.createElement('span');
+    label.append(dot,text); $('ledStatus').appendChild(label); ledLabels.push({label,dot,text});
+  }
+
+  function updateEmissive(mesh) {
+    mesh.material.emissive.set(mesh.userData.buttonLit ? 0x38677b : mesh === picked ? 0x167b9e : 0x000000);
+    mesh.material.emissiveIntensity = mesh === picked ? .65 : 1;
+    mesh.material.color.copy(mesh.userData.originalColor);
+    if (mesh === picked) mesh.material.color.lerp(new THREE.Color('#6ab3cc'),.55);
+  }
+  function clearPick() {
+    const previous = picked; picked = null;
+    if (previous) updateEmissive(previous);
+    $('infoName').textContent = '点击模型上任意零件';
+    $('infoDesc').textContent = '查看真实 CAD 零件名称、模块与工程说明。';
+  }
+  function setButton(i,on) { buttons[i].forEach(mesh => { mesh.userData.buttonLit = on; updateEmissive(mesh); }); }
+  function setLed(i,color,breathing=false) {
+    const state = ledStates[i]; state.color = color; state.breathing = breathing;
+    const material = leds[i].material;
+    material.color.set(color || '#b9c4c9'); material.emissive.set(color || '#000000'); material.emissiveIntensity = color ? .8 : 0;
+    const label = ledLabels[i]; label.dot.style.backgroundColor = color || '#6b7785';
+    const description = color === '#22c55e' ? '模拟就绪' : color === '#fb923c' ? '模拟充电' : color === '#3b82f6' ? '模拟短按' : '未演示';
+    label.text.textContent = `${String(i+1).padStart(2,'0')} ${description}`; label.label.title = `SIMULATION · ${i + 1} 号槽 · ${description}${breathing ? '（呼吸灯）' : ''}`;
+  }
+  function stopBreath(i) {
+    const job = breath.get(i); if (job) cancelAnimationFrame(job.frame);
+    breath.delete(i); ledStates[i].breathing = false;
+  }
+  function startBreath(i,color,my) {
+    stopBreath(i); if (my !== token) return;
+    setLed(i,color,!reducedMotion.matches);
+    if (reducedMotion.matches) return;
+    const job = {frame:0, start:performance.now()}; breath.set(i,job);
+    const step = now => {
+      if (my !== token || breath.get(i) !== job) return;
+      if (reducedMotion.matches) { stopBreath(i); setLed(i,color); return; }
+      leds[i].material.emissiveIntensity = .25 + .55 * (.5 + .5 * Math.sin((now-job.start)/260));
+      job.frame = requestAnimationFrame(step);
+    };
+    job.frame = requestAnimationFrame(step);
+  }
+  function poseInternal(i,progress) {
+    if (!motionGroups[i]) return;
+    const value = THREE.MathUtils.clamp(Number(progress) || 0,0,1), theta = REST + value * (PRESS-REST);
+    poses[i] = value; motionGroups[i].rotation.y = theta;
+    // DRAFT: local pad z=-4..-2.5, with a fixed upper face. This is not a contact/force solver.
+    const cos = Math.cos(theta);
+    const rawBottom = M.pivots[i][2] - M.pad_x * Math.sin(theta) + (M.pad_top-M.pad_t) * cos;
+    const compression = cos > 0 && rawBottom < M.button_z ? (M.button_z-rawBottom)/cos : 0;
+    const scaleZ = THREE.MathUtils.clamp((M.pad_t-compression)/M.pad_t,.01,1);
+    pads[i].forEach(mesh => { mesh.scale.z = scaleZ; mesh.position.z = M.pad_top * (1-scaleZ); });
+    if (i === Number(slotSel.value)) { motion.value = String(value*100); $('poseOut').textContent = `${Math.round(value*100)}%`; }
+  }
+  function status() { $('animationStatus').textContent = animation.running ? `SIMULATION · ${animation.action.toUpperCase()}` : 'SIMULATION · IDLE'; }
+  function cancelActions() {
+    token++;
+    for (const cancel of Array.from(pending)) cancel();
+    animation = {running:false, action:null, slot:null};
+    clearPick();
+    for (let i = 0; i < M.n; i++) {
+      stopBreath(i); setLed(i,null); setButton(i,false); poseInternal(i,0); deviceGroups[i].userData.lift = 0;
+    }
+    motion.value = '0'; $('poseOut').textContent = '0%';
+    applyExplode(); status();
+    return token;
+  }
+  function setPose(i,progress) {
+    if (!Number.isInteger(i) || i < 0 || i >= activeCount) return false;
+    cancelActions(); poseInternal(i,progress);
+    log(`SIMULATION · ${i + 1} 号压头手动姿态；硅胶压缩仅为显示近似。`,true);
+    return true;
+  }
+
+  const labelPoint = new THREE.Vector3(), groundBounds = new THREE.Box3();
+  function updateLabelVisibility() {
+    root.updateMatrixWorld(true);
+    leds.forEach((label,i) => {
+      label.getWorldPosition(labelPoint);
+      label.visible = i < activeCount && moduleVisible(slotModule(i)) && unclipped(labelPoint);
+    });
+  }
+  function updateGround() {
+    root.updateMatrixWorld(true);
+    const t = Number(ex.value); let bottom = M.ground_z - 45*t;
+    // Actual cached buffer bounds protect feet, fasteners and exploded underside parts.
+    for (const mesh of objs) {
+      if (!visibleInTree(mesh)) continue;
+      groundBounds.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld);
+      bottom = Math.min(bottom,groundBounds.min.y);
+    }
+    const center = (activeWidth + Math.max(0,activeCount-M.main_n)*20*t)/2;
+    ground.position.set(center,bottom-.03,-(M.Y0+M.Y1)/2);
+    grid.position.set(center,bottom+.01,-(M.Y0+M.Y1)/2);
+    sun.target.position.set(center,0,-(M.Y0+M.Y1)/2);
+  }
+  function setDisplay(mode) {
+    if (!['product','structure'].includes(mode)) return false;
+    displayMode = mode; applyVis();
+    document.querySelectorAll('[data-display]').forEach(button => {
+      const on = button.dataset.display === mode; button.classList.toggle('on',on); button.setAttribute('aria-pressed',String(on));
+    });
+    return true;
+  }
+  function updateClipping() {
+    const on = $('cSection').checked, isolated = $('cIsolate').checked;
+    const i = Number(secSel.value) || 0, cx = M.slot_cx[i] + spread(slotModule(i));
+    leftPlane.constant = -(cx-29); rightPlane.constant = cx+12;
+    clippingPlanes = on ? isolated ? [clipPlane,leftPlane,rightPlane] : [clipPlane] : [];
+    for (const mesh of objs) { mesh.material.clippingPlanes = clippingPlanes; mesh.material.clipShadows = true; mesh.userData.line.material.clippingPlanes = clippingPlanes; }
+    leds.forEach(led => { led.material.clippingPlanes = clippingPlanes; });
+    updateLabelVisibility();
+    $('sectionHud').hidden = !on;
+    $('sectionHud').textContent = `CAD Y = 90.5 · 世界 +Z 观察${isolated ? ` · ${i + 1} 号槽 / 含侧舱` : ' · 全宽'}`;
+  }
+  function applySection() { clearPick(); updateClipping(); if ($('cSection').checked) setView('front'); }
+  function applyVis() {
+    const ghost = $('cGhost').checked, structure = displayMode === 'structure';
+    grid.visible = structure;
+    moduleGroups.forEach((group,i) => { group.visible = moduleVisible(i); });
+    motionGroups.forEach((group,i) => { group.visible = i < activeCount && moduleVisible(slotModule(i)); });
+    deviceGroups.forEach((group,i) => { group.visible = i < activeCount && $('cDevice').checked && moduleVisible(slotModule(i)); });
+    for (const mesh of objs) {
+      const part = mesh.userData.part;
+      mesh.visible = moduleVisible(part.module) && (part.slot == null || part.slot < activeCount) &&
+        (part.group !== 'cover' || $('cCover').checked) && (part.group !== 'device' || $('cDevice').checked) &&
+        (part.kind !== 'device' || $('cDevice').checked) && (part.group !== 'elec' || $('cElec').checked);
+      const translucent = ghost && mesh.userData.ghostable;
+      mesh.material.transparent = translucent; mesh.material.opacity = translucent ? .2 : 1;
+      mesh.material.depthWrite = !translucent; mesh.material.needsUpdate = true; mesh.castShadow = !translucent;
+      mesh.userData.line.material.opacity = translucent ? (structure ? .12 : .035) : (structure ? .2 : .055);
+    }
+    ledLabels.forEach(({label},i) => { label.hidden = i >= activeCount; label.style.display = i >= activeCount ? 'none' : ''; });
+    updateLabelVisibility(); updateGround();
+    if (picked && !visibleInTree(picked)) clearPick();
+  }
+  function applyExplode() {
+    const t = THREE.MathUtils.clamp(Number(ex.value) || 0,0,1); ex.value = String(t);
+    moduleGroups.forEach((group,i) => { group.position.x = i*20*t; });
+    for (const mesh of objs) {
+      const part = mesh.userData.part;
+      if (part.kind === 'head' || part.kind === 'device') continue;
+      mesh.position.copy(mesh.userData.base);
+      // Export assigns base/boards -45, slot modules -20, removable covers +65.
+      mesh.position.z += (Number(part.explode) || 0)*t;
+    }
+    motionGroups.forEach(group => { group.position.copy(group.userData.base); group.position.z += 20*t; });
+    deviceGroups.forEach(group => { group.position.z = group.userData.lift + 70*t; });
+    leds.forEach(led => { led.position.z = M.led_z + 5 - 45*t; });
+    $('explodeOut').textContent = `${Math.round(t*100)}%`;
+    updateGround(); updateClipping();
+  }
+  const views = {iso:[-150,260,340], front:[0,0,1], side:[1,0,0], top:[0,1,.001], rear:[0,0,-1]};
+  function setView(next) {
+    if (!Object.hasOwn(views,next)) return false;
+    view = next;
+    const t = Number(ex.value), totalWidth = activeWidth + (activeCount-M.main_n)*20*t;
+    const depth = M.Y1-M.Y0, height = M.H-M.ground_z + 115*t;
+    const target = new THREE.Vector3(totalWidth/2,(M.H+M.ground_z)/2 + 10*t,-(M.Y0+M.Y1)/2);
+    let frameWidth = totalWidth;
+    if ($('cSection').checked && $('cIsolate').checked && next === 'front') {
+      const i = Number(secSel.value) || 0;
+      target.x = M.slot_cx[i] + spread(slotModule(i)) - 8.5; target.z = -90.5; frameWidth = 80;
+    }
+    const verticalHalfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+    const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * camera.aspect);
+    const frameDepth = $('cSection').checked && $('cIsolate').checked && next === 'front' ? M.Y1 - 90.5 : depth;
+    const radius = Math.hypot(frameWidth, height, frameDepth) / 2;
+    const distance = radius * 1.08 / Math.sin(Math.min(verticalHalfFov, horizontalHalfFov));
+    // Dispose residual OrbitControls damping before establishing a deterministic view.
+    const damping = controls.enableDamping; controls.enableDamping = false; controls.update();
+    camera.up.set(0,1,0); camera.position.copy(target).add(new THREE.Vector3(...views[next]).normalize().multiplyScalar(distance));
+    controls.target.copy(target); controls.update(); controls.enableDamping = damping;
+    document.querySelectorAll('[data-view]').forEach(button => { const on = button.dataset.view === next; button.classList.toggle('on',on); button.setAttribute('aria-pressed',String(on)); });
+    return true;
+  }
+  function rebuildSelectors() {
+    for (const select of [slotSel,secSel]) {
+      const previous = Math.min(Number(select.value) || 0,activeCount-1); select.replaceChildren();
+      for (let i = 0; i < activeCount; i++) select.add(new Option(`${i+1} 号槽`,String(i)));
+      select.value = String(previous);
+    }
+  }
+  function updateConfiguration() {
+    $('count').value = String(activeCount);
+    $('widthOut').textContent = `${activeWidth} mm · 名义`;
+    $('dims').textContent = `${activeCount} 槽 · 名义 ${activeWidth} × ${M.Y1-M.Y0} × ${M.H-M.base_z0} mm；含脚垫参考高度 ${M.H-M.ground_z} mm（非精确包络）`;
+    $('moduleSummary').textContent = activeCount === 2 ? '两槽主机 · 无扩展' : `两槽主机 + ${activeCount-2} × 单槽扩展`;
+    $('moduleRuler').replaceChildren();
+    M.modules.forEach((module,i) => {
+      if (!moduleVisible(i)) return;
+      const segment = document.createElement('span'); segment.style.flex = `${module.width} 1 0`;
+      segment.textContent = i === 0 ? '两槽主机 · 154' : '+1';
+      segment.title = `${module.label} · ${module.width} mm`; $('moduleRuler').appendChild(segment);
+    });
+    $('bPressAll').textContent = `${activeCount} 槽依次短按`;
+  }
+  function setCount(count) {
+    const value = Number(count); if (![2,3,4,6].includes(value)) return false;
+    cancelActions(); activeCount = value; activeWidth = M.main_w + (value-M.main_n)*M.cell_w;
+    rebuildSelectors(); updateConfiguration(); applyVis(); applyExplode(); setView($('cSection').checked ? 'front' : view);
+    log(`SIMULATION · 已切换 ${value} 槽。全部压头、设备位移和模拟灯已复位。`,true);
+    return true;
+  }
+
+  // Each wait and tween owns its cancellation token. Cancellation also resolves queued work.
+  const valid = my => my === token;
+  function pause(ms,my) {
+    return new Promise(resolve => {
+      if (!valid(my)) { resolve(false); return; }
+      const cancel = () => { clearTimeout(timer); pending.delete(cancel); resolve(false); };
+      const timer = setTimeout(() => { pending.delete(cancel); resolve(valid(my)); },reducedMotion.matches ? Math.min(ms,80) : ms);
+      pending.add(cancel);
+    });
+  }
+  function tween(ms,fn,my) {
+    return new Promise(resolve => {
+      if (!valid(my)) { resolve(false); return; }
+      let frame = 0; const start = performance.now();
+      const finish = ok => { pending.delete(cancel); resolve(ok); };
+      const cancel = () => { cancelAnimationFrame(frame); finish(false); }; pending.add(cancel);
+      const step = now => {
+        if (!valid(my)) { finish(false); return; }
+        const k = reducedMotion.matches ? 1 : Math.min(1,(now-start)/ms);
+        const eased = k < .5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2;
+        fn(eased);
+        if (!valid(my)) { finish(false); return; }
+        if (k < 1) frame = requestAnimationFrame(step); else finish(true);
+      };
+      frame = requestAnimationFrame(step);
+    });
+  }
+  function log(message,replace=false) { $('log').textContent = replace ? message : `${$('log').textContent}\n${message}`; }
+  async function press(i,my) {
+    if (!valid(my)) return false;
+    const start = poses[i];
+    if (!await tween(420,e => poseInternal(i,start+(1-start)*e),my) || !valid(my)) return false;
+    setButton(i,true);
+    if (!await pause(350,my) || !valid(my)) return false;
+    setButton(i,false);
+    if (!await tween(420,e => poseInternal(i,1-e),my) || !valid(my)) return false;
+    return true;
+  }
+  async function runDemo(action) {
+    const i = Number(slotSel.value), my = cancelActions();
+    animation = {running:true, action, slot:action === 'all' ? null : i}; status();
+    log(`SIMULATION · ${action === 'all' ? `${activeCount} 槽依次短按` : `${i+1} 号槽 · ${action === 'insert' ? '插入演示' : action === 'charge' ? '充电演示' : '短按唤醒演示'}`}`,true);
+    try {
+      if (action === 'insert') {
+        if (!$('cSection').checked) setView('iso');
+        log('设备从上方放入是动画示意；USB 对位和实际插拔力尚未验证。');
+        const group = deviceGroups[i]; group.userData.lift = 70; applyExplode();
+        if (!await pause(240,my) || !valid(my)) return;
+        if (!await tween(1000,e => { group.userData.lift = 70*(1-e); applyExplode(); },my) || !valid(my)) return;
+        setLed(i,'#22c55e'); log('模拟插入完成。绿色只表示本次演示结束，不代表硬件状态。');
+      } else if (action === 'charge') {
+        log('橙色仅模拟充电指示；不会输出电源或读取电量。'); startBreath(i,'#fb923c',my);
+        if (!await pause(2200,my) || !valid(my)) return;
+        stopBreath(i); setLed(i,'#22c55e'); log('模拟充电流程结束；没有真实供电。');
+      } else if (action === 'wake' || action === 'all') {
+        log('独立直驱短压头：向下短按后向上收起。350 ms 为演示占位，固件时长未校准。');
+        const indices = action === 'all' ? Array.from({length:activeCount},(_,j) => j) : [i];
+        for (const j of indices) {
+          if (!valid(my)) return;
+          setLed(j,'#3b82f6');
+          if (!await press(j,my) || !valid(my)) return;
+          setLed(j,'#22c55e');
+          if (action === 'all') log(`${j+1} 号槽 · 模拟短按结束。`);
+        }
+        if (!valid(my)) return;
+        log('SIMULATION 结束。未执行 Wi-Fi 扫描，也未确认唤醒；SSID 缺失不能证明休眠。');
+      }
+    } catch (error) {
+      if (!valid(my)) return;
+      cancelActions(); log('模拟已停止：请复位后重试。',true); console.error(error);
+    } finally {
+      if (valid(my)) { animation = {running:false, action:null, slot:null}; status(); }
+    }
+  }
+  function reset() {
+    cancelActions(); ex.value = '0';
+    $('cSection').checked = false; $('cGhost').checked = false; $('cIsolate').checked = true;
+    ['cCover','cDevice','cElec'].forEach(id => { $(id).checked = true; });
+    applyVis(); applySection(); applyExplode(); setView('iso');
+    log('SIMULATION · 已复位。全部压头收起；模拟灯关闭；旧演示已取消。',true);
+  }
+
+  $('count').onchange = () => setCount($('count').value);
+  motion.oninput = () => setPose(Number(slotSel.value),Number(motion.value)/100);
+  slotSel.onchange = () => { cancelActions(); log('SIMULATION · 已切换动作槽位并停止上一演示。',true); };
+  ex.oninput = () => { clearPick(); applyExplode(); setView(view); };
+  ['cCover','cDevice','cElec','cGhost'].forEach(id => { $(id).onchange = applyVis; });
+  ['cSection','cIsolate'].forEach(id => { $(id).onchange = applySection; }); secSel.onchange = applySection;
+  document.querySelectorAll('[data-view]').forEach(button => { button.onclick = () => setView(button.dataset.view); });
+  document.querySelectorAll('[data-display]').forEach(button => { button.onclick = () => setDisplay(button.dataset.display); });
+  for (const [id,action] of [['bInsert','insert'],['bCharge','charge'],['bWake','wake'],['bPressAll','all']]) $(id).onclick = () => runDemo(action);
+  $('bReset').onclick = reset;
+  reducedMotion.addEventListener('change',() => { controls.enableDamping = !reducedMotion.matches; cancelActions(); });
+
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let downAt = null;
+  renderer.domElement.addEventListener('pointerdown',event => { downAt = event.button === 0 ? [event.clientX,event.clientY] : null; });
+  renderer.domElement.addEventListener('pointercancel',() => { downAt = null; });
+  renderer.domElement.addEventListener('pointerup',event => {
+    const down = downAt; downAt = null;
+    if (!down || Math.hypot(event.clientX-down[0],event.clientY-down[1]) > 4) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
+    scene.updateMatrixWorld(true); ray.setFromCamera(mouse,camera);
+    const hits = ray.intersectObjects(objs.filter(visibleInTree),false).filter(hit => unclipped(hit.point));
+    clearPick(); if (!hits.length) return;
+    picked = hits[0].object; updateEmissive(picked);
+    const part = picked.userData.part;
+    $('infoName').textContent = `${part.name}${part.slot == null ? '' : ` · ${part.slot+1} 号槽`}`;
+    $('infoDesc').textContent = `${M.modules[part.module].label} · ${part.desc || ''}（v0.5 工程样机，未实物验证）`;
+  });
+  function resize() {
+    const width = Math.max(1,viewport.clientWidth), height = Math.max(1,viewport.clientHeight);
+    renderer.setSize(width,height,false); camera.aspect = width/height; camera.updateProjectionMatrix(); setView(view);
+  }
+  new ResizeObserver(resize).observe(viewport);
+  window.addEventListener('resize',resize);
+  function getState() {
+    return {
+      dataReady:true, version:M.version, activeCount, activeWidth, view, explode:Number(ex.value), selectedSlot:Number(slotSel.value),
+      poses:poses.slice(), lifts:deviceGroups.map(group => group.userData.lift),
+      animation:{...animation, token, pending:pending.size, holdMsDemo:350, firmwareCalibrated:false},
+      leds:ledStates.map((state,i) => ({...state, visible:visibleInTree(leds[i]), emissive:`#${leds[i].material.emissive.getHexString()}`, emissiveIntensity:leds[i].material.emissiveIntensity})),
+      section:{enabled:$('cSection').checked, isolate:$('cIsolate').checked, slot:Number(secSel.value), planes:clippingPlanes.map(plane => ({normal:plane.normal.toArray(), constant:plane.constant}))},
+      visibility:{cover:$('cCover').checked, device:$('cDevice').checked, electronics:$('cElec').checked, ghost:$('cGhost').checked, modules:moduleGroups.map(group => group.visible)},
+      simulation:true, reducedMotion:reducedMotion.matches, displayMode,
+      ground:{nominalZ:M.ground_z,worldY:ground.position.y,pickable:false},
+      labels:leds.map((label,i) => ({text:label.userData.text,slot:i,module:slotModule(i),annotation:true,visible:visibleInTree(label),cadPosition:label.position.clone().add(moduleGroups[slotModule(i)].position).toArray()}))
+    };
+  }
+  window.__rack = {setPose, poses, motionGroups, setView, applySection, applyVis, applyExplode, ex, reset, renderer, scene, camera, controls, setCount, setDisplay, get activeCount() {return activeCount;}, getState};
+  rebuildSelectors(); updateConfiguration(); for (let i = 0; i < M.n; i++) { setLed(i,null); poseInternal(i,0); }
+  applyVis(); applyExplode(); resize();
+  // Local inspection links remain useful; all inputs are bounded to real controls.
+  const query = new URLSearchParams(location.search);
+  if (query.has('count')) setCount(query.get('count'));
+  if (query.has('display')) setDisplay(query.get('display'));
+  for (const [param,id] of [['ghost','cGhost'],['nodev','cDevice'],['noelec','cElec'],['nocover','cCover']]) if (query.has(param)) $(id).checked = param === 'ghost';
+  applyVis();
+  if (query.has('explode')) { ex.value = String(THREE.MathUtils.clamp(Number(query.get('explode')) || 0,0,1)); applyExplode(); }
+  if (query.has('section')) {
+    const index = Number(query.get('section'));
+    if (Number.isInteger(index) && index >= 0 && index < activeCount) { secSel.value = String(index); $('cSection').checked = true; applySection(); }
+  }
+  if (query.has('arm')) setPose(Number(slotSel.value),Number(query.get('arm'))/100);
+  if (query.has('pressslot')) { const i = Number(query.get('pressslot')); if (Number.isInteger(i) && i >= 0 && i < activeCount) setPose(i,1); }
+  if (query.has('view')) setView(query.get('view')); else setView($('cSection').checked ? 'front' : 'iso');
+  (function loop() { requestAnimationFrame(loop); controls.enableDamping = !reducedMotion.matches; controls.update(); renderer.render(scene,camera); })();
+})();
+</script>
+</body>
+</html>

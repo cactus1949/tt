@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>随身 Wi-Fi 唤醒充电架 · 结构查看器</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f4f5f7; --panel:#ffffff; --ink:#1f2933; --muted:#6b7785; --line:#e3e6ea; --accent:#ff7043; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font:13px/1.5 -apple-system,"PingFang SC","Helvetica Neue",sans-serif; }
+  #app { display:grid; grid-template-columns: 300px 1fr; height:100%; }
+  aside { background:var(--panel); border-right:1px solid var(--line); overflow:auto; padding:16px 16px 24px; }
+  h1 { font-size:16px; margin:0 0 2px; }
+  .sub { color:var(--muted); margin-bottom:14px; }
+  h2 { font-size:12px; letter-spacing:.06em; color:var(--muted); margin:18px 0 8px; font-weight:600; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:6px; }
+  button { border:1px solid var(--line); background:#fff; padding:5px 10px; border-radius:6px; cursor:pointer; font:inherit; color:var(--ink); }
+  button:hover { border-color:#c5cbd3; }
+  button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+  button.on { background:#fff3ee; border-color:var(--accent); color:#c2410c; }
+  label { display:flex; gap:6px; align-items:center; cursor:pointer; }
+  input[type=range] { width:100%; }
+  .legend span { display:inline-flex; align-items:center; gap:5px; margin:0 10px 4px 0; }
+  .legend i { width:11px; height:11px; border-radius:3px; display:inline-block; border:1px solid #0002; }
+  #info { background:#f8f9fa; border:1px solid var(--line); border-radius:8px; padding:10px 12px; min-height:84px; }
+  #info b { display:block; margin-bottom:4px; }
+  #log { font-size:12px; background:#111827; color:#d1fae5; border-radius:8px; padding:10px 12px; min-height:120px; white-space:pre-wrap; }
+  #log .dim { color:#9ca3af; }
+  main { position:relative; }
+  canvas { display:block; }
+  #hud { position:absolute; left:14px; bottom:12px; color:var(--muted); font-size:12px; pointer-events:none; }
+  #dims { position:absolute; right:14px; top:12px; background:#fffc; border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:12px; }
+  select { font:inherit; padding:4px 6px; border-radius:6px; border:1px solid var(--line); }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h1>随身 Wi-Fi 唤醒充电架</h1>
+    <div class="sub">结构方案 v0.3 · 6 槽立式 · 拖动旋转 / 滚轮缩放 / 右键平移</div>
+
+    <h2>颜色说明</h2>
+    <div class="legend">
+      <span><i style="background:#eceff1"></i>打印件（大）</span>
+      <span><i style="background:#ff7043"></i>打印件（摆臂）</span>
+      <span><i style="background:#ffcc80"></i>打印件（槽底模块）</span>
+      <span><i style="background:#1565c0"></i>舵机</span>
+      <span><i style="background:#455a64"></i>你的设备</span>
+      <span><i style="background:#fdd835"></i>电源键</span>
+      <span><i style="background:#4a148c"></i>电路板</span>
+    </div>
+
+    <h2>动作演示</h2>
+    <div class="row">
+      <span>槽位</span>
+      <select id="slot"></select>
+    </div>
+    <div class="row">
+      <button id="bInsert">① 插入设备</button>
+      <button id="bCharge">② 充电</button>
+      <button id="bWake" class="primary">③ 任务前唤醒</button>
+    </div>
+    <div class="row">
+      <button id="bPressAll">6 个摆臂依次按一遍</button>
+      <button id="bReset">复位</button>
+    </div>
+    <div id="log"><span class="dim">点上面的按钮看它怎么工作。</span></div>
+
+    <h2>观察方式</h2>
+    <div class="row">
+      <button data-view="iso">斜视</button>
+      <button data-view="front">正面</button>
+      <button data-view="side">侧面</button>
+      <button data-view="top">俯视</button>
+      <button data-view="rear">背面</button>
+    </div>
+    <div class="row" style="margin-top:8px">爆炸图（拆开看）</div>
+    <input id="explode" type="range" min="0" max="1" step="0.01" value="0">
+    <div class="row" style="margin-top:8px">
+      <label><input type="checkbox" id="cSection"> 剖开看第</label>
+      <select id="sectionSlot"></select><span>槽中线</span>
+    </div>
+    <div class="row"><label><input type="checkbox" id="cGhost"> 外壳半透明（看内部）</label></div>
+    <div class="row"><label><input type="checkbox" id="cDevice" checked> 显示设备</label></div>
+    <div class="row"><label><input type="checkbox" id="cElec" checked> 显示电路板</label></div>
+    <div class="row" style="margin-top:8px">摆臂角度（0 = 静止朝上，100 = 压下）</div>
+    <input id="armAngle" type="range" min="0" max="100" step="1" value="0">
+
+    <h2>点选零件</h2>
+    <div id="info"><b>点击模型上任意零件</b><span class="dim">这里会显示它是什么、做什么用。</span></div>
+  </aside>
+  <main id="main">
+    <div id="dims"></div>
+    <div id="hud">单位 mm · 槽距 38 · 设备 100 × 58.2 × 18.47</div>
+  </main>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="data-v03.js"></script>
+<script>
+(() => {
+  const R = window.RACK, M = R.meta;
+  const REST = -Math.PI / 2, PRESS = 4 * Math.PI / 180;
+  const main = document.getElementById('main');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.localClippingEnabled = true;
+  main.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#f4f5f7');
+  const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a94a3, 0.75));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-200, 400, 300); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(300, 150, -300); scene.add(fill);
+
+  const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; scene.add(root);
+  const grid = new THREE.GridHelper(600, 30, 0xd5d9de, 0xe4e7eb); grid.position.y = M.base_z0 - 0.5;
+  grid.position.x = M.W / 2; grid.position.z = -(M.Y0 + M.Y1) / 2; scene.add(grid);
+
+  const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+  const geoCache = {};
+  function geom(key) {
+    if (geoCache[key]) return geoCache[key];
+    const g = R.geoms[key];
+    const dec = (b) => Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer;
+    const bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(dec(g.pos)), 3));
+    bg.setIndex(new THREE.BufferAttribute(new Uint32Array(dec(g.idx)), 1));
+    bg.computeVertexNormals();
+    const edges = new THREE.EdgesGeometry(bg, 28);
+    return (geoCache[key] = { bg, edges });
+  }
+
+  const objs = [], pickables = [];
+  const armPivots = [], deviceGroups = [], buttons = [];
+  for (let i = 0; i < M.n; i++) {
+    const p = new THREE.Group(); p.position.set(M.slot_cx[i], M.shaft_y, M.shaft_z); p.rotation.x = REST;
+    p.userData.base = p.position.clone(); root.add(p); armPivots.push(p);
+    const d = new THREE.Group(); d.userData.base = new THREE.Vector3(); root.add(d); deviceGroups.push(d);
+  }
+
+  for (const part of R.parts) {
+    const { bg, edges } = geom(part.geom);
+    const mat = new THREE.MeshStandardMaterial({ color: part.color, roughness: 0.72, metalness: 0.05,
+      side: THREE.DoubleSide, clippingPlanes: [], transparent: true, opacity: 1 });
+    const mesh = new THREE.Mesh(bg, mat);
+    const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.28, clippingPlanes: [] }));
+    mesh.add(line);
+    mesh.userData = { part, line };
+    let parent = root, base = new THREE.Vector3(...part.pos);
+    if (part.kind === 'arm') { parent = armPivots[part.slot]; base = new THREE.Vector3(); }
+    else if (part.kind === 'device') { parent = deviceGroups[part.slot]; }
+    mesh.position.copy(base); mesh.userData.base = base.clone();
+    parent.add(mesh);
+    objs.push(mesh); pickables.push(mesh);
+    if (part.geom === 'btn') buttons[part.slot] = mesh;
+  }
+
+  const leds = [];
+  for (let i = 0; i < M.n; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(2.4, 20, 14),
+      new THREE.MeshStandardMaterial({ color: 0x333333, emissive: 0x000000 }));
+    m.position.set(M.slot_cx[i], M.led_y, M.led_z); root.add(m); leds.push(m);
+  }
+  function setLed(i, hex) {
+    const m = leds[i].material;
+    if (hex == null) { m.color.set(0x333333); m.emissive.set(0x000000); }
+    else { m.color.set(hex); m.emissive.set(hex); m.emissiveIntensity = 1.0; }
+  }
+  for (let i = 0; i < M.n; i++) setLed(i, '#22c55e');
+
+  document.getElementById('dims').textContent =
+    `整机 ≈ ${M.W.toFixed(0)} 宽 × ${(M.Y1 - M.Y0).toFixed(0)} 深 × ${(M.H - M.base_z0).toFixed(0)} 高 mm（摆臂静止时最高约 ${(M.shaft_z + 28 - M.base_z0).toFixed(0)}）`;
+
+  // ---------- views ----------
+  const center = new THREE.Vector3(M.W / 2, 20, -(M.Y0 + M.Y1) / 2);
+  const views = {
+    iso:   [ -150, 260, 340 ],
+    front: [ 0, 40, 520 ],
+    side:  [ 520, 60, 0 ],
+    top:   [ 0, 560, 1 ],
+    rear:  [ 120, 230, -420 ],
+  };
+  function setView(v) {
+    const o = views[v];
+    camera.position.set(center.x + o[0], center.y + o[1], center.z + o[2]);
+    controls.target.copy(center); controls.update();
+  }
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+
+  // ---------- controls ----------
+  const ex = document.getElementById('explode');
+  function applyExplode() {
+    const t = +ex.value;
+    for (const m of objs) {
+      const p = m.userData.part;
+      if (p.kind === 'arm' || p.kind === 'device') continue;
+      m.position.z = m.userData.base.z + p.explode * t;
+    }
+    armPivots.forEach(g => g.position.z = g.userData.base.z + 45 * t);
+    deviceGroups.forEach(g => g.position.z = g.userData.base.z + g.userData.lift + 95 * t);
+    leds.forEach(l => l.position.z = M.led_z - 55 * t);
+  }
+  deviceGroups.forEach(g => g.userData.lift = 0);
+  ex.oninput = applyExplode;
+
+  const slotSel = document.getElementById('slot'), secSel = document.getElementById('sectionSlot');
+  for (let i = 0; i < M.n; i++) {
+    slotSel.add(new Option(`${i + 1} 号槽`, i)); secSel.add(new Option(`${i + 1}`, i));
+  }
+  slotSel.value = 2; secSel.value = 2;
+
+  function applySection() {
+    const on = document.getElementById('cSection').checked;
+    clipPlane.constant = M.slot_cx[+secSel.value];
+    for (const m of objs) {
+      const planes = on ? [clipPlane] : [];
+      m.material.clippingPlanes = planes; m.userData.line.material.clippingPlanes = planes;
+    }
+    if (on) setView('side');
+  }
+  document.getElementById('cSection').onchange = applySection; secSel.onchange = applySection;
+
+  function applyVis() {
+    const ghost = document.getElementById('cGhost').checked;
+    const dev = document.getElementById('cDevice').checked;
+    const elec = document.getElementById('cElec').checked;
+    for (const m of objs) {
+      const p = m.userData.part;
+      if (p.id === 'upper_body' || p.id === 'base') {
+        m.material.opacity = ghost ? 0.18 : 1; m.material.depthWrite = !ghost;
+        m.userData.line.material.opacity = ghost ? 0.12 : 0.28;
+      }
+      if (p.group === 'device') m.visible = dev;
+      if (p.group === 'elec') m.visible = elec;
+    }
+  }
+  ['cGhost', 'cDevice', 'cElec'].forEach(id => document.getElementById(id).onchange = applyVis);
+
+  const armAngle = document.getElementById('armAngle');
+  armAngle.oninput = () => armPivots.forEach(p => p.rotation.x = REST + (PRESS - REST) * (+armAngle.value / 100));
+
+  // ---------- picking ----------
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+  let picked = null, downAt = null;
+  renderer.domElement.addEventListener('pointerdown', e => downAt = [e.clientX, e.clientY]);
+  renderer.domElement.addEventListener('pointerup', e => {
+    if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(mouse, camera);
+    const hits = ray.intersectObjects(pickables.filter(m => m.visible), false)
+      .filter(h => !document.getElementById('cSection').checked || h.point.x <= clipPlane.constant + 0.01);
+    if (picked) picked.material.emissive.set(0x000000);
+    const info = document.getElementById('info');
+    if (!hits.length) { picked = null; info.innerHTML = '<b>点击模型上任意零件</b>'; return; }
+    picked = hits[0].object;
+    picked.material.emissive.set(0x553300);
+    const p = picked.userData.part;
+    const slotTxt = p.slot != null ? `（${p.slot + 1} 号槽）` : '';
+    info.innerHTML = `<b>${p.name}${slotTxt}</b>${p.desc}`;
+  });
+
+  // ---------- animation helpers ----------
+  const logEl = document.getElementById('log');
+  let token = 0;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function log(msg, reset) {
+    if (reset) logEl.innerHTML = '';
+    logEl.innerHTML += msg + '\n';
+  }
+  function tween(ms, fn) {
+    return new Promise(res => {
+      const t0 = performance.now();
+      const step = now => {
+        const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        fn(e); k < 1 ? requestAnimationFrame(step) : res();
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  const breath = {};
+  function startBreath(i, hex) {
+    stopBreath(i);
+    const t0 = performance.now();
+    breath[i] = setInterval(() => {
+      const k = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin((performance.now() - t0) / 260));
+      const c = new THREE.Color(hex).multiplyScalar(k);
+      leds[i].material.color.copy(c); leds[i].material.emissive.copy(c);
+    }, 30);
+  }
+  function stopBreath(i) { if (breath[i]) { clearInterval(breath[i]); delete breath[i]; } }
+
+  async function press(i, holdMs, my) {
+    const p = armPivots[i];
+    await tween(450, e => p.rotation.x = REST + (PRESS - REST) * e);
+    buttons[i].material.emissive.set(0xffaa00);
+    await sleep(holdMs);
+    buttons[i].material.emissive.set(0x000000);
+    await tween(450, e => p.rotation.x = PRESS + (REST - PRESS) * e);
+  }
+
+  async function insert(i) {
+    const my = ++token, g = deviceGroups[i];
+    setView('iso');
+    log(`<b>① 插入设备到 ${i + 1} 号槽</b>`, true);
+    log('设备 Type-C 口朝下、电源键一端朝后，从上方竖直放入。');
+    setLed(i, null);
+    g.userData.lift = 70; applyExplode(); await sleep(400);
+    await tween(1300, e => { g.userData.lift = 70 * (1 - e); applyExplode(); });
+    if (my !== token) return;
+    log('两侧矮墙导向 → 公头自动对准插入 → 滚轮微动开关被压下。');
+    await sleep(500);
+    setLed(i, '#22c55e');
+    log('<span style="color:#86efac">指示灯 绿色常亮 = 已插入、未充电（休眠省电）</span>');
+  }
+
+  async function charge(i) {
+    const my = ++token;
+    log(`<b>② ${i + 1} 号槽充电</b>`, true);
+    log('触发：每日充电时段 / 任务前预充 / 网页上手动点"充电"。');
+    log('ESP32 打开这个槽的 MOS 开关 → 5V 经公头给设备充电。');
+    startBreath(i, '#fb923c');
+    log('<span style="color:#fdba74">指示灯 橙色呼吸 = 正在充电</span>');
+    await sleep(2600); if (my !== token) return;
+    stopBreath(i); setLed(i, '#22c55e');
+    log('到时间自动断电（同时最多 2 槽充电，其余排队）。');
+  }
+
+  async function wake(i) {
+    const my = ++token;
+    setView('side');
+    log(`<b>③ 任务前唤醒 · ${i + 1} 号槽</b>`, true);
+    log('<span class="dim">07:45</span> 任务前 15 分钟：先预充。');
+    startBreath(i, '#fb923c'); await sleep(1600); stopBreath(i); if (my !== token) return;
+    log('<span class="dim">08:00</span> ESP32 扫描 Wi-Fi：没看到 HUAWEI-XXXX → 设备在休眠。');
+    await sleep(900);
+    log('→ 舵机转动，摆臂越过后墙，指尖压下电源键 0.3 秒。');
+    leds[i].material.color.set('#3b82f6'); leds[i].material.emissive.set('#3b82f6');
+    await press(i, 350, my); if (my !== token) return;
+    log('→ 摆臂回到竖直，不挡取放。等 20 秒再扫描……');
+    await sleep(1100);
+    log('<span style="color:#86efac">✓ 扫描到 HUAWEI-XXXX，唤醒成功。</span>');
+    setLed(i, '#22c55e');
+    log('<span class="dim">若已经在线：不按（避免长按误关机）。\n若两次都没扫到：指示灯变红，网页报警。</span>');
+  }
+
+  document.getElementById('bInsert').onclick = () => insert(+slotSel.value);
+  document.getElementById('bCharge').onclick = () => charge(+slotSel.value);
+  document.getElementById('bWake').onclick = () => wake(+slotSel.value);
+  document.getElementById('bPressAll').onclick = async () => {
+    const my = ++token; setView('rear');
+    log('<b>6 个摆臂依次按一遍</b>（同一时刻只动一个舵机，省电也更稳）', true);
+    for (let i = 0; i < M.n; i++) { if (my !== token) return; setLed(i, '#3b82f6'); await press(i, 200, my); setLed(i, '#22c55e'); }
+  };
+  document.getElementById('bReset').onclick = () => {
+    token++; ex.value = 0; armAngle.value = 0;
+    armPivots.forEach(p => p.rotation.x = REST);
+    deviceGroups.forEach(g => g.userData.lift = 0);
+    for (let i = 0; i < M.n; i++) { stopBreath(i); setLed(i, '#22c55e'); }
+    document.getElementById('cSection').checked = false; applySection(); applyExplode(); setView('iso');
+    log('<span class="dim">已复位。</span>', true);
+  };
+
+  function resize() {
+    const w = main.clientWidth, h = main.clientHeight;
+    renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize); resize();
+  setView('iso'); applyExplode();
+  const q = new URLSearchParams(location.search);
+  if (q.has('ghost')) document.getElementById('cGhost').checked = true;
+  if (q.has('nodev')) document.getElementById('cDevice').checked = false;
+  if (q.has('noelec')) document.getElementById('cElec').checked = false;
+  applyVis();
+  if (q.has('explode')) { ex.value = q.get('explode'); applyExplode(); }
+  if (q.has('arm')) { armAngle.value = q.get('arm'); armAngle.oninput(); }
+  if (q.has('pressslot')) armPivots[+q.get('pressslot')].rotation.x = PRESS;
+  if (q.has('section')) { document.getElementById('cSection').checked = true; secSel.value = q.get('section'); applySection(); }
+  if (q.has('view')) setView(q.get('view'));
+  if (q.has('cam')) {
+    const [x, y, z] = q.get('cam').split(',').map(Number);
+    camera.position.set(center.x + x, center.y + y, center.z + z); controls.update();
+  }
+  if (q.has('zoom')) { camera.zoom = +q.get('zoom'); camera.updateProjectionMatrix(); }
+  if (q.has('target')) { const [x, y, z] = q.get('target').split(',').map(Number); controls.target.set(x, y, z); controls.update(); }
+  (function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+  window.__rack = { setView, press, armPivots, applySection, applyExplode, ex, setLed };
+})();
+</script>
+</body>
+</html>

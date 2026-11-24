@@ -1,0 +1,18 @@
+{
+  "version": "1.0",
+  "name": "WifiRack v1.0 Monolithic 6-Slot Workstation",
+  "dimensions_mm": {
+    "width": 228.0,
+    "depth": 162.0,
+    "height": 149.5,
+    "fits_256mm_bed": true
+  },
+  "key_upgrades": [
+    "一体式 6 槽无接缝机箱 (228×162×149.5 mm)，256mm 打印床一次成型",
+    "取消突兀烟囱罩，改为一体化极简后脊，6 颗舵机与待机压指 100% 隐藏",
+    "绕 X 轴后置隐形压指，上方零悬挑遮挡，支持 100% 垂直自由取放",
+    "槽底升级为磁吸 Type-C 盲插底座 + 顶部 45° 喇叭口导向倒角",
+    "前倾控制面板集成 0.96 寸 OLED 屏 + 多功能实体键 + 6 颗对齐状态灯",
+    "底座内置 DS3231 RTC + ESP32 SSID 扫描闭环 + PCA9685 防抖 + 6 路 MOS 充电"
+  ]
+}

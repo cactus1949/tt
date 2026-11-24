@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WifiRack v4.1 · 6 槽随身 WiFi + 6 口 USB-A UKey Hub 一体工作站 3D 观察台</title>
+<style>
+  :root {
+    --bg:#eaeeef; --panel:#f7f9fa; --ink:#1d252a; --muted:#5f6f78; --line:#d6dfe3;
+    --accent:#2b6c88; --ok:#2e855c; --warn:#cf8a2e;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.5 -apple-system,"PingFang SC","Helvetica Neue",sans-serif; overflow:hidden; display:flex; height:100vh; }
+  aside { width:310px; background:var(--panel); border-right:1px solid var(--line); padding:16px; overflow:auto; display:flex; flex-direction:column; gap:13px; }
+  .eyebrow { font-size:10px; letter-spacing:.12em; color:var(--muted); text-transform:uppercase; }
+  h1 { font-size:18px; margin:2px 0 4px; letter-spacing:-.01em; }
+  .badge { display:inline-block; font-size:11px; padding:2px 8px; border-radius:99px; background:#e0eef4; color:var(--accent); font-weight:600; }
+  .desc { color:var(--muted); font-size:12px; margin:6px 0 0; }
+  .sec { border-top:1px solid var(--line); padding-top:11px; }
+  .sec h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 8px; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; }
+  button, select { font:inherit; color:var(--ink); border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 10px; cursor:pointer; }
+  button:hover { border-color:#a8bbc4; }
+  button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+  button.active { background:#e2eff5; border-color:var(--accent); color:var(--accent); font-weight:600; }
+  select { width:100%; }
+  label.chk { display:flex; align-items:center; gap:6px; font-size:12px; margin:5px 0; cursor:pointer; }
+  .slider-row { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin:4px 0 2px; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  main { flex:1; position:relative; display:flex; flex-direction:column; }
+  #viewport { flex:1; position:relative; }
+  .hud-top { position:absolute; top:14px; left:18px; right:18px; display:flex; justify-content:space-between; pointer-events:none; font-size:12px; color:var(--muted); }
+  .hud-bot { position:absolute; bottom:14px; left:18px; right:18px; display:flex; justify-content:space-between; align-items:center; pointer-events:none; font-size:12px; color:var(--muted); }
+  .pill { background:#ffffffcc; backdrop-filter:blur(8px); border:1px solid var(--line); border-radius:99px; padding:4px 12px; pointer-events:auto; }
+  .part-tip { background:#1d252ae6; color:#eef4f6; padding:8px 12px; border-radius:10px; max-width:360px; font-size:12px; display:none; }
+  .links { display:flex; gap:10px; font-size:12px; margin-top:4px; }
+  .links a { color:var(--accent); text-decoration:none; }
+  .links a:hover { text-decoration:underline; }
+</style>
+</head>
+<body>
+<aside>
+  <div>
+    <div class="eyebrow">WIFIRACK STUDIO · v4.1 UKEY HUB EDITION</div>
+    <h1>6 槽随身 WiFi +<br>6 口 UKey Hub 一体站</h1>
+    <span class="badge">v4.1 全隐藏嵌入 · 0 凸起耳朵 · 6× USB-A + 齐平 Type-C</span>
+    <p class="desc">纯方正平顶极简外观（252 × 134 × 118.5 mm，整体加高 7.5mm 彻底藏掉所有 7 个母座的塑料耳朵！）。顶面纯白仅露 6 个 45° 精雕 USB-A 口 + 齐平 M3 沉头螺丝，背板纯平仅露 1 个齐平 Type-C 上行口，内置 2 块欣薇 1 拖 4 免孔距通用安装区！</p>
+    <div class="links">
+      <a href="index.html"><b>返回标准版 v4.2 ↗</b></a>
+      <a href="h5.html">打开 H5 控制端 ↗</a>
+      <a href="index-v05.html">对照旧版 v0.5</a>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>26 步装机教程 (含 UKey Hub 后盖)</h2>
+    <div class="row" style="align-items:center;justify-content:space-between;margin-bottom:6px;">
+      <button id="stepPrev">上一步</button>
+      <b id="stepLabel" style="font-size:12px;">Step 26 / 26</b>
+      <button id="stepNext" class="primary">下一步</button>
+    </div>
+    <p class="desc" id="stepDesc" style="background:#edf3f6;padding:8px 10px;border-radius:8px;color:var(--ink);"></p>
+  </div>
+
+  <div class="sec">
+    <h2>大幅度多轴爆炸图 & 透视</h2>
+    <div class="row">
+      <button data-cam="iso" class="active">斜视</button>
+      <button data-cam="front">正面</button>
+      <button data-cam="side">侧面</button>
+      <button data-cam="top">俯视</button>
+      <button data-cam="back">背面</button>
+    </div>
+    <div class="slider-row"><span>全零件多轴炸开 (最大 175mm)</span><b id="expVal">0%</b></div>
+    <input id="expSlider" type="range" min="0" max="100" value="0">
+    <label class="chk"><input id="showCover" type="checkbox" checked> 显示四面快拆盖板 (取消可看内部全部机构)</label>
+    <label class="chk"><input id="showDevices" type="checkbox" checked> 显示 6 台随行 Wi-Fi + 6 枚配对 UKey</label>
+    <label class="chk"><input id="showElec" type="checkbox" checked> 显示侧仓电路板、双风扇与 OLED</label>
+    <label class="chk"><input id="showWires" type="checkbox" checked> 显示 6 路独立 3D 线束与杜邦/JR 插头</label>
+    <label class="chk"><input id="showAirflow" type="checkbox" checked> 显示底部→顶部主动散热风道流线</label>
+    <label class="chk"><input id="xray" type="checkbox"> 外壳半透明结构透视</label>
+  </div>
+
+  <div class="sec">
+    <h2>2.4mm 凸轮直推 & 垂直插拔演示</h2>
+    <select id="slotSel">
+      <option value="all">全部 6 槽同步</option>
+      <option value="0">1 号槽</option>
+      <option value="1">2 号槽</option>
+      <option value="2">3 号槽</option>
+      <option value="3">4 号槽</option>
+      <option value="4">5 号槽</option>
+      <option value="5">6 号槽</option>
+    </select>
+    <div class="slider-row"><span>渐进凸轮直推行程 (0 待机退入 0.15mm / 100 下压 2.4mm)</span><b id="pressVal">0%</b></div>
+    <input id="pressSlider" type="range" min="0" max="100" value="0">
+    <div class="row" style="margin-top:8px;">
+      <button id="demoWake" class="primary">智能闭环唤醒演示</button>
+      <button id="demoSlide">顶部垂直落座演示</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>零件信息</h2>
+    <p class="desc" id="selInfo">点击任意零件（含螺丝、热熔螺母、舵机梁、微动卡座、凸轮、线束），查看其精确规格与装机作用。</p>
+  </div>
+</aside>
+
+<main>
+  <div id="viewport"></div>
+  <div class="hud-top">
+    <div class="pill">WifiRack v4.1 · 252 × 134 × 118.5 mm · 全隐藏嵌入式 6×USB-A + 背板齐平 Type-C + 2×欣薇 1拖4</div>
+    <div class="pill" id="statusPill">6× UKey → FE2.1 Hub → 1× Type-C 直连台式机 (电气隔离)</div>
+  </div>
+  <div class="hud-bot">
+    <div class="pill">左键旋转 · 滚轮缩放 · 右键平移 · 拉动爆炸滑块可细看每颗螺丝与凸轮</div>
+    <div class="part-tip" id="partTip"></div>
+  </div>
+</main>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="data-v41.js"></script>
+<script>
+const RACK = window.RACK;
+const M = RACK.meta;
+const container = document.getElementById("viewport");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xeaeeee);
+
+const camera = new THREE.PerspectiveCamera(36, container.clientWidth / container.clientHeight, 1, 2500);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(container.clientWidth, container.clientHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+
+scene.add(new THREE.HemisphereLight(0xf6f9fb, 0xb8c3c8, 0.88));
+const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+keyLight.position.set(170, 280, 240);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 50; keyLight.shadow.camera.far = 800;
+const d = 240;
+keyLight.shadow.camera.left = -d; keyLight.shadow.camera.right = d;
+keyLight.shadow.camera.top = d; keyLight.shadow.camera.bottom = -d;
+keyLight.shadow.bias = -0.0005;
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0xd8e8f2, 0.48);
+fillLight.position.set(-200, 140, -160);
+scene.add(fillLight);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(1100, 1100),
+  new THREE.ShadowMaterial({ opacity: 0.13 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = M.ground_z;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// CAD (X, Y, Z) -> Three.js (X, Z, -Y)
+const root = new THREE.Group();
+root.rotation.x = -Math.PI / 2;
+root.position.set(-M.W / 2, 0, (M.Y0 + M.Y1) / 2);
+scene.add(root);
+
+function decodeGeom(g) {
+  const bPos = atob(g.pos), bIdx = atob(g.idx);
+  const uPos = new Uint8Array(bPos.length); for (let i = 0; i < bPos.length; i++) uPos[i] = bPos.charCodeAt(i);
+  const uIdx = new Uint8Array(bIdx.length); for (let i = 0; i < bIdx.length; i++) uIdx[i] = bIdx.charCodeAt(i);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(uPos.buffer), 3));
+  geo.setIndex(new THREE.BufferAttribute(new Uint32Array(uIdx.buffer), 1));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const geomCache = {};
+for (const [k, v] of Object.entries(RACK.geoms)) geomCache[k] = decodeGeom(v);
+
+const partNodes = [];
+const camNodes = Array.from({ length: M.n }, () => []);
+const plungerNodes = Array.from({ length: M.n }, () => []);
+const clickable = [];
+
+for (const p of RACK.parts) {
+  const isMetal = /screw|insert|mag_plug|dongle_plug|xtal/.test(p.geom);
+  const mat = new THREE.MeshStandardMaterial({
+    color: p.color,
+    roughness: isMetal ? 0.28 : (p.group === "device" ? 0.52 : 0.62),
+    metalness: isMetal ? 0.72 : 0.08,
+  });
+  const mesh = new THREE.Mesh(geomCache[p.geom], mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData = p;
+
+  const holder = new THREE.Group();
+  holder.position.set(p.pos[0], p.pos[1], p.pos[2]);
+  holder.add(mesh);
+  root.add(holder);
+
+  const ev = p.explodeVec || [0, 0, p.explode || 0];
+  const entry = { p, holder, mesh, basePos: new THREE.Vector3(...p.pos), expVec: new THREE.Vector3(...ev) };
+  partNodes.push(entry);
+  if (p.kind === "cam") camNodes[p.slot].push(entry);
+  if (p.kind === "plunger") plungerNodes[p.slot].push(entry);
+  clickable.push(mesh);
+}
+
+// 6 颗状态 LED (v3.0 位于顶面每槽正前方，俯视直看)
+const leds = [];
+for (let i = 0; i < M.n; i++) {
+  const mat = new THREE.MeshStandardMaterial({ color: 0x35c47c, emissive: 0x22a862, emissiveIntensity: 1.4, roughness: 0.2 });
+  const led = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 1.0, 20), mat);
+  if (M.led_top) led.rotation.x = Math.PI / 2;
+  led.position.set(M.slot_cx[i], M.led_y, M.led_z);
+  root.add(led);
+  leds.push({ mesh: led, mat });
+}
+
+// 前倾面板 0.96" OLED 实时画布
+const oledCanvas = document.createElement("canvas");
+oledCanvas.width = 256; oledCanvas.height = 128;
+const octx = oledCanvas.getContext("2d");
+const oledTex = new THREE.CanvasTexture(oledCanvas);
+const oledScreen = new THREE.Mesh(
+  new THREE.PlaneGeometry(25.0, 13.0),
+  new THREE.MeshBasicMaterial({ map: oledTex, side: THREE.DoubleSide })
+);
+oledScreen.position.set(M.oled_pos[0], M.oled_pos[1], M.oled_pos[2]);
+oledScreen.rotation.x = THREE.MathUtils.degToRad(90 - (M.oled_tilt_deg ?? 90));
+if (M.oled_rotate_z90) oledScreen.rotation.z = -Math.PI / 2;
+root.add(oledScreen);
+
+// 主动散热风道可视化流线 (底部 8mm 进风 -> 双 4010 风扇 -> 均压风室 -> 每槽双侧竖向上升排热)
+const airflowGroup = new THREE.Group();
+const airMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
+const airParticles = [];
+if (M.fan_xs) {
+  for (let i = 0; i < M.n; i++) {
+    const cx = M.slot_cx[i];
+    for (const sgn of [-1, 1]) {
+      for (let k = 0; k < 3; k++) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(1.3, 4.2, 8), airMat);
+        cone.rotation.x = Math.PI / 2; // 指向 CAD +Z (竖直向上排热)
+        cone.userData = { x: cx + sgn * 8.5, y: 18 + (k % 2) * 14, phase: (i * 0.18 + k * 0.33) % 1 };
+        airflowGroup.add(cone);
+        airParticles.push(cone);
+      }
+    }
+  }
+}
+root.add(airflowGroup);
+
+// ======================== 6 路独立 3D 曲线线束 + 真实杜邦/JR 插头渲染 ========================
+const wireGroupInternal = new THREE.Group(); // Step 9: DC5525 5V 主供电 + I2C 总线
+const wireGroupSw       = new THREE.Group(); // Step 12: 6 路独立微动信号线 → ESP32 上排镀金 GPIO 排针
+const wireGroupMag      = new THREE.Group(); // Step 13: 6 路独立磁吸充电线 → 6 路 MOS 绿色 2P 端子
+const wireGroupServo    = new THREE.Group(); // Step 17: 6 路独立舵机排线 → 上方走廊窗 → PCA9685 三排排针 + JR 黑插头
+const wireGroupUkey     = new THREE.Group(); // Step 24: v4.1 后盖内 6×UKey 母座 → FE2.1 Hub → 背板台式机上行 Type-C (0 跨舱飞线!)
+
+function addWire(group, pts, radius, colorHex, name, desc) {
+  const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])), false, "catmullrom", 0.25);
+  const geo = new THREE.TubeGeometry(curve, Math.max(20, pts.length * 8), radius, 8, false);
+  const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45, metalness: 0.08 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.userData = { name, desc };
+  group.add(mesh);
+  return mesh;
+}
+function addPlug(group, x, y, z, sx, sy, sz, colorHex, name, desc) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(sx, sy, sz),
+    new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.55, metalness: 0.05 })
+  );
+  mesh.position.set(x, y, z);
+  mesh.userData = { name, desc };
+  group.add(mesh);
+}
+
+if (M.slot_cx && M.slot_cx.length === 6) {
+  const chColorsSw    = [0x06b6d4, 0x0ea5e9, 0x38bdf8, 0x22d3ee, 0x2dd4bf, 0x34d399];
+  const chColorsMag   = [0xef4444, 0xf97316, 0xf59e0b, 0xef4444, 0xf97316, 0xf59e0b];
+  const chColorsServo = [0xa855f7, 0x8b5cf6, 0x6366f1, 0x3b82f6, 0xec4899, 0xd946ef];
+
+  // 1) Step 17: 6 路独立舵机排线 (从 6 颗 MG90S 顶侧出线 → 上方敞开走廊窗 Z=72..81 → 扇形散开 + 6 颗黑色 3P JR 插头直插 PCA9685!)
+  for (let i = 0; i < 6; i++) {
+    const cx = M.slot_cx[i];
+    const svX = cx + 2.5;
+    const hdrY = 50.5 + i * 5.8;           // PCA9685 Ch0..Ch5 对应排针 Y (Z=53.4)
+    const winY = 70.0 + i * 3.8;
+    const winZ = 75.5 + (i % 2) * 2.0;
+    addWire(wireGroupServo, [
+      [svX, 89.5, 53.0],
+      [svX, 89.5, 72.0 + i * 0.45],
+      [Math.max(52, svX - 18), 86.0, 74.0 + i * 0.45],
+      [45.0, winY, winZ],
+      [25.5 + (i % 2) * 1.4, winY - 4.0, 72.0],
+      [22.5 + (i % 2) * 1.2, hdrY, 61.0],
+      [24.5, hdrY, 53.4],
+      [29.8, hdrY, 53.4],
+    ], 0.65, chColorsServo[i], `槽 ${i + 1} 舵机 3P 排线 (Ch${i})`, `从 ${i + 1} 号 MG90S 上方经顶部敞开走廊窗直连 PCA9685 Ch${i} 排针。`);
+    addPlug(wireGroupServo, 30.8, hdrY, 53.4, 7.2, 2.6, 8.2, 0x181c20, `槽 ${i + 1} 舵机 JR 3P 插头`, `3P 黑胶插头直插 PCA9685 黄(PWM)/红(5V)/黑(GND) 排针。`);
+  }
+
+  // 2) Step 13: 6 路独立磁吸充电线 (从前腔 6 颗 90° 弯头磁吸头下垂 → 穿前过线窗 Y=-17.5 → 直入下前 60×40 MOS 板 6 组绿色 2P 端子!)
+  for (let i = 0; i < 6; i++) {
+    const px = M.slot_cx[i] - 3.32;
+    const termY = -2.9 + i * 8.2;          // 60×40 MOS 板上 6 组绿色 2P 端子精确 Y 坐标
+    const ductZ = 10.5 + i * 0.7;
+    addWire(wireGroupMag, [
+      [px, -13.0, 45.5],
+      [px, -16.5, 22.0],
+      [px, -17.5, ductZ],
+      [45.0, -17.5, 10.5 + i * 0.6],       // 穿过前过线窗 (Y=-21.5..-13.5, Z=8..60)
+      [27.0 + (i % 2) * 1.2, -16.0, 9.5 + (i % 3) * 0.6],
+      [28.5, termY, 9.5],
+      [30.5, termY, 9.5],
+    ], 0.62, chColorsMag[i], `槽 ${i + 1} 磁吸充电线 (5V/GND)`, `从 ${i + 1} 号槽 90° 弯头磁吸头经前过线窗直连下前 60×40 高边 MOS 板第 ${i + 1} 组绿端子。`);
+    addPlug(wireGroupMag, 30.6, termY, 9.5, 3.2, 2.2, 2.2, 0x263238, `槽 ${i + 1} 充电线冷压端子`, `锁入 6 路高边 MOS 板绿色 2P 接线端子。`);
+  }
+
+  // 2b) Step 22: L 型前盖顶沿 6 颗 WS2812B 状态灯 3 线串联排线 (红 5V / 绿 DATA / 黑 GND → 经前过线窗接下后 ESP32 GPIO 13!)
+  const ledColors = [0xef4444, 0x22c55e, 0x181c20];
+  const ledNames  = ["WS2812B 灯串 5V 红线", "WS2812B 灯串 DATA 绿线 (GPIO 13)", "WS2812B 灯串 GND 黑线"];
+  for (let c = 0; c < 3; c++) {
+    const dy = (c - 1) * 1.1;
+    const ledPts = [];
+    for (let i = 5; i >= 0; i--) {
+      ledPts.push([M.slot_cx[i], -14.0 + dy, (M.H || 85) - 5.2]);
+    }
+    ledPts.push([51.0, -16.5 + dy, 75.0]);
+    ledPts.push([51.0, -16.5 + dy, 54.0]);
+    ledPts.push([44.0, -16.5 + dy, 48.0]);
+    ledPts.push([22.0, -14.0 + dy, 38.0]);
+    ledPts.push([22.0, 56.0 + dy, 35.0]);
+    ledPts.push([30.2, 58.0 + dy, 32.0]);
+    addWire(wireGroupMag, ledPts, 0.38, ledColors[c], ledNames[c], "6 颗 L 型前盖顶沿 WS2812B 状态灯 3 线串联排线，经前过线窗直连 ESP32 GPIO 13。");
+  }
+  addPlug(wireGroupMag, 30.8, 58.0, 32.0, 6.2, 4.2, 2.2, 0x181c20, "WS2812B 3P 杜邦母头", "直插 ESP32 GPIO 13 / 5V / GND 排针。");
+
+  // 3) Step 5/12: 6 路独立微动信号线 (从底板自带微动卡座 → 侧仓底面过线孔 Y=48..62 → 直插下后 ESP32 上排镀金 GPIO!)
+  const espGpioPins = [62.0, 67.0, 72.0, 77.0, 82.0, 87.0];
+  for (let i = 0; i < 6; i++) {
+    const cx = M.slot_cx[i];
+    const pinY = espGpioPins[i];
+    const holeX = 14.0 + i * 2.0;
+    addWire(wireGroupSw, [
+      [cx, 53.0, -9.5],
+      [Math.max(36, cx - 22), 53.0 + (i - 2.5) * 0.5, -9.5],
+      [holeX, 54.0 + (i - 2.5) * 0.6, -9.5],
+      [holeX, 54.0 + (i - 2.5) * 0.6, 20.0],
+      [holeX, 56.0, 36.2],
+      [23.0 + (i % 2) * 1.2, pinY - 2.0, 36.2],
+      [29.8, pinY, 32.0],
+    ], 0.52, chColorsSw[i], `槽 ${i + 1} 微动信号线 (GPIO)`, `从底板 ${i + 1} 号 KW11-3Z 微动卡座经底孔直插 ESP32 上排 GPIO 排针。`);
+    addPlug(wireGroupSw, 30.8, pinY, 32.0, 6.2, 2.2, 2.2, 0x181c20, `槽 ${i + 1} 微动杜邦母头`, `1P 黑色杜邦母头直插 ESP32 镀金 GPIO 排针。`);
+  }
+
+  // 4) Step 10: 5V 主供电红黑粗线 (10A DC-099 → 21×15 KCD1 总开关 → PCA9685 & INA3221 & MOS) + 双风扇供电 + I2C + PBS-110
+  addWire(wireGroupInternal, [[18.5, 88.0, 24.0], [17.5, 87.0, 34.0], [17.5, 89.0, 43.5]], 0.95, 0xdc2626, "5V 输入正极红线 (全铜 DC-099 → KCD1 船型开关)", "经背板 16A/20A 船型开关控制整机通断。");
+  addWire(wireGroupInternal, [[17.5, 89.0, 51.5], [21.0, 92.0, 56.0], [29.8, 98.5, 58.5]], 0.95, 0xdc2626, "5V 开关后正极红线 (KCD1 → PCA9685 V+ & INA3221)", "独立 5V 大电流直供舵机与 INA3221→MOS 充电母线。");
+  addWire(wireGroupInternal, [[18.5, 88.0, 20.0], [22.0, 88.0, 20.0], [29.8, 86.0, 12.0]], 0.95, 0x1f2937, "5V 主供电地线黑线 (DC-099 → 星型共地)", "大电流星型共地汇流线。");
+  addWire(wireGroupInternal, [[196.0, 18.0, -10.0], [96.0, 18.0, -10.0], [22.0, 36.0, -10.0], [22.0, 38.0, 10.0], [20.0, 84.0, 48.0], [17.5, 89.0, 51.5]], 0.55, 0xf87171, "双 4010 风扇 5V 并联红线", "经侧仓中前分流口穿入接总开关后 5V。");
+  addWire(wireGroupInternal, [[196.0, 20.0, -10.0], [96.0, 20.0, -10.0], [20.5, 38.0, -10.0], [20.5, 40.0, 8.0], [20.0, 86.0, 20.0], [18.5, 88.0, 20.0]], 0.55, 0x334155, "双 4010 风扇 GND 并联黑线", "风扇负极回星型共地。");
+  addWire(wireGroupInternal, [[30.5, 68.0, 32.0], [21.0, 45.0, 32.0], [17.5, -7.0, 14.0]], 0.45, 0x22c55e, "3.3V I2C 总线 (ESP32 → 底置 DS3231)", "3.3V 逻辑共享 SDA/SCL。");
+  addWire(wireGroupInternal, [[30.5, 68.0, 34.0], [22.0, 36.0, 62.0], [24.0, 22.0, (M.H || 85) - 5.5]], 0.45, 0x38bdf8, "3.3V I2C 屏幕排线 (→ 顶面 0.96\" OLED)", "4-Pin I2C 排线直连顶面沉台 OLED。");
+  addWire(wireGroupInternal, [[21.0, 56.3, (M.H || 85) - 22.0], [20.5, 60.0, 48.0], [29.8, 90.0, 32.0]], 0.42, 0xfacc15, "顶面按键信号线 (PBS-110 → ESP32 GPIO 35 + 10k 上拉)", "短按切屏，长按 2 秒全槽唤醒 (必焊 10kΩ 上拉至 3.3V!)。");
+  addWire(wireGroupInternal, [[21.0, 59.7, (M.H || 85) - 22.0], [19.0, 62.0, 46.0], [29.8, 92.5, 32.0]], 0.42, 0x181c20, "顶面按键地线 (PBS-110 → GND)", "按钮公共接地线。");
+  addPlug(wireGroupInternal, 30.8, 91.2, 32.0, 6.2, 3.6, 2.2, 0x181c20, "顶面按键 2P 杜邦母头", "直插 ESP32 GPIO 35 & GND。");
+}
+root.add(wireGroupInternal);
+root.add(wireGroupSw);
+root.add(wireGroupMag);
+root.add(wireGroupServo);
+if (M.ukey_y && M.slot_cx && M.slot_cx.length === 6) {
+  const ukColors = [0x0ea5e9, 0x06b6d4, 0x14b8a6, 0x10b981, 0x3b82f6, 0x6366f1];
+  const ha = M.hub_a_cx || 143, hb = M.hub_b_cx || 187, hz = M.hub_cz || 56.5;
+  for (let i = 0; i < 6; i++) {
+    const cx = M.slot_cx[i];
+    const targetHubX = i < 3 ? (ha - 12 + i * 12) : (hb - 12 + (i - 3) * 12);
+    const targetZ = hz + 10.5;
+    addWire(wireGroupUkey, [
+      [cx, M.ukey_y, 58.8],
+      [cx, 94.8, 59.0],
+      [(cx + targetHubX) / 2, 97.5, 62.5],
+      [targetHubX, 99.0, targetZ],
+      [targetHubX, 101.2, targetZ],
+    ], 0.55, ukColors[i], `#${i + 1} 域能 USB-A 4 芯焊线 → 欣薇板 ${i < 3 ? "A" : "B"}`, `剪掉域能公头端，红(5V)/白(D-)/绿(D+)/黑(GND) 4 线直焊入欣薇 1 拖 4 裸板 ${i < 3 ? "A (槽1-3)" : "B (槽4-6)"}！`);
+  }
+  // 板 A 第 4 路下行 -> 板 B 输入端级联短线 (3cm!)
+  addWire(wireGroupUkey, [
+    [ha + 17.0, 100.5, hz],
+    [(ha + hb) / 2, 98.5, hz],
+    [hb - 17.0, 100.5, hz],
+  ], 0.65, 0xf59e0b, "欣薇板 A → 板 B 级联 4 芯短线 (~3cm)", "板 A 第 4 口焊 4 根短线连到板 B 输入焊盘，级联扩展出 7 个原生 USB 2.0 口！");
+  // 背板实拍 Type-C (X=113, Z=73) -> 欣薇板 A 输入焊盘
+  const ux = M.uplink_x || 113, uz = M.uplink_z || 73;
+  addWire(wireGroupUkey, [
+    [ux, 72.0, uz],
+    [ux + 6.0, 88.0, uz - 5.0],
+    [ha - 16.0, 97.5, hz + 2.0],
+    [ha - 17.0, 101.0, hz],
+  ], 0.80, 0x0284c7, "背板齐平 Type-C (X=113, Z=73) → 欣薇板 A 输入 4 芯线", "剪掉 Type-C 延长线公头，红白绿黑 4 线焊入欣薇板 A 上行输入口，连台式机全识别！");
+}
+root.add(wireGroupUkey);
+
+let oledStatus = "NEXT 08:00 · 5.10V";
+function drawOled() {
+  const hhmm = new Date().toTimeString().slice(0, 8);
+  octx.fillStyle = "#061018";
+  octx.fillRect(0, 0, 256, 128);
+  octx.fillStyle = "#56d4ff";
+  octx.font = "bold 24px monospace";
+  octx.fillText(hhmm, 12, 34);
+  octx.fillStyle = "#92f0b8";
+  octx.font = "14px monospace";
+  octx.fillText(oledStatus, 12, 58);
+  for (let i = 0; i < 6; i++) {
+    const x = 12 + i * 39;
+    octx.strokeStyle = "#3e7894";
+    octx.strokeRect(x, 76, 32, 38);
+    octx.fillStyle = i < 4 ? "#42d488" : "#254050";
+    octx.fillRect(x + 4, 80, 24, 14);
+    octx.fillStyle = "#d4f0ff";
+    octx.font = "12px monospace";
+    octx.fillText("0" + (i + 1), x + 9, 108);
+  }
+  oledTex.needsUpdate = true;
+}
+drawOled();
+setInterval(drawOled, 1000);
+
+const cams = {
+  iso:   [235, 180, 255],
+  front: [0, 60, 320],
+  side:  [330, 80, 10],
+  top:   [0, 360, 40],
+  back:  [-150, 160, -280],
+};
+function setCam(key) {
+  camera.position.set(...cams[key]);
+  controls.target.set(0, 24, 0);
+  controls.update();
+  document.querySelectorAll("[data-cam]").forEach(b => b.classList.toggle("active", b.dataset.cam === key));
+}
+setCam("iso");
+document.querySelectorAll("[data-cam]").forEach(b => b.onclick = () => setCam(b.dataset.cam));
+
+let explodeFactor = 0, slideOffset = 0, pressPct = 0;
+let curStep = (M.steps || []).length || 12;
+
+function updateLayout() {
+  const showCover = document.getElementById("showCover").checked;
+  const showDevices = document.getElementById("showDevices").checked;
+  const showElec = document.getElementById("showElec").checked;
+  const xray = document.getElementById("xray").checked;
+  const sel = document.getElementById("slotSel").value;
+  const stroke = M.plunger_stroke || 2.4;
+
+  for (const n of partNodes) {
+    let vis = (n.p.step || 1) <= curStep;
+    if (n.p.group === "cover") vis = vis && showCover;
+    if (n.p.group === "device") vis = vis && showDevices;
+    if (n.p.group === "elec") vis = vis && showElec;
+    n.holder.visible = vis;
+
+    const active = n.p.slot !== null && (sel === "all" || Number(sel) === n.p.slot);
+    const isVert = M.mode === "vertical_cuboid";
+    const extraY = (!isVert && n.p.kind === "device") ? -slideOffset : ((isVert && n.p.kind === "plunger" && active) ? -(stroke * pressPct / 100) : 0);
+    const extraZ = (isVert && (n.p.kind === "device" || n.p.kind === "ukey")) ? slideOffset : ((!isVert && n.p.kind === "plunger" && active) ? -(stroke * pressPct / 100) : 0);
+
+    n.holder.position.set(
+      n.basePos.x + n.expVec.x * explodeFactor,
+      n.basePos.y + n.expVec.y * explodeFactor + extraY,
+      n.basePos.z + n.expVec.z * explodeFactor + extraZ
+    );
+    if (n.p.kind === "cam") {
+      if (isVert) n.holder.rotation.z = active ? THREE.MathUtils.degToRad(-105 * pressPct / 100) : 0;
+      else n.holder.rotation.y = active ? THREE.MathUtils.degToRad(90 * pressPct / 100) : 0;
+    }
+    if (n.p.group === "print" || n.p.group === "cover") {
+      n.mesh.material.transparent = xray;
+      n.mesh.material.opacity = xray ? 0.30 : 1.0;
+    }
+  }
+  oledScreen.visible = showElec && curStep >= (M.oled_step || 2);
+  if (M.oled_rotate_z90) {
+    oledScreen.position.set(M.oled_pos[0] - 65 * explodeFactor, M.oled_pos[1], M.oled_pos[2] + 45 * explodeFactor);
+  } else if (M.oled_top) {
+    oledScreen.position.set(M.oled_pos[0], M.oled_pos[1], M.oled_pos[2] + 48 * explodeFactor);
+  } else {
+    oledScreen.position.set(M.oled_pos[0], M.oled_pos[1] - 45 * explodeFactor, M.oled_pos[2] - 110 * explodeFactor);
+  }
+  airflowGroup.visible = document.getElementById("showAirflow").checked && curStep >= 3;
+  const showWires = document.getElementById("showWires").checked && showElec && explodeFactor < 0.15;
+  wireGroupInternal.visible = showWires && curStep >= 10;
+  wireGroupSw.visible = showWires && curStep >= 5;
+  wireGroupMag.visible = showWires && curStep >= 13;
+  wireGroupServo.visible = showWires && curStep >= 17;
+  wireGroupUkey.visible = showWires && curStep >= 24 && showCover;
+
+  for (let i = 0; i < M.n; i++) {
+    const active = sel === "all" || Number(sel) === i;
+    leds[i].mat.emissive.setHex(active && pressPct > 70 ? 0x3b82f6 : 0x22a862);
+    leds[i].mesh.visible = curStep >= (M.led_step || 3);
+  }
+  const info = (M.steps || [])[curStep - 1];
+  if (info) {
+    document.getElementById("stepLabel").textContent = `Step ${curStep} / ${M.steps.length}`;
+    document.getElementById("stepDesc").innerHTML = `<b>${info.title}</b><br>${info.desc}`;
+  }
+}
+
+document.getElementById("stepPrev").onclick = () => { curStep = Math.max(1, curStep - 1); updateLayout(); };
+document.getElementById("stepNext").onclick = () => { curStep = Math.min((M.steps || []).length || 12, curStep + 1); updateLayout(); };
+document.getElementById("expSlider").oninput = e => {
+  explodeFactor = e.target.value / 100;
+  document.getElementById("expVal").textContent = e.target.value + "%";
+  updateLayout();
+};
+["showCover", "showDevices", "showElec", "showWires", "showAirflow", "xray", "slotSel"].forEach(id => document.getElementById(id).onchange = updateLayout);
+
+document.getElementById("pressSlider").oninput = e => {
+  pressPct = Number(e.target.value);
+  document.getElementById("pressVal").textContent = Math.round(pressPct) + "%";
+  updateLayout();
+};
+
+document.getElementById("demoWake").onclick = () => {
+  const pill = document.getElementById("statusPill");
+  oledStatus = "SCANNING SSID...";
+  pill.textContent = "Step 1/3 · ESP32 扫描目标 SSID...";
+  drawOled();
+  setTimeout(() => {
+    oledStatus = "CAM PUSH 2.4mm";
+    pill.textContent = "Step 2/3 · 暗舱偏心凸轮直推顶针下压 2.4mm (外部完全不可见)";
+    drawOled();
+    let t = 0;
+    const iv = setInterval(() => {
+      t += 0.08;
+      pressPct = t < 1 ? t * 100 : (t < 1.8 ? 100 : Math.max(0, (2.8 - t) * 100));
+      document.getElementById("pressSlider").value = pressPct;
+      document.getElementById("pressVal").textContent = Math.round(pressPct) + "%";
+      updateLayout();
+      if (t >= 2.8) {
+        clearInterval(iv);
+        pressPct = 0;
+        document.getElementById("pressSlider").value = 0;
+        document.getElementById("pressVal").textContent = "0%";
+        updateLayout();
+        oledStatus = "SSID ONLINE [OK]";
+        pill.textContent = "Step 3/3 · 复扫确认上线，闭环成功！";
+        drawOled();
+      }
+    }, 30);
+  }, 550);
+};
+
+document.getElementById("demoSlide").onclick = () => {
+  slideOffset = 90;
+  updateLayout();
+  const iv = setInterval(() => {
+    slideOffset = Math.max(0, slideOffset - 4.5);
+    updateLayout();
+    if (slideOffset <= 0) {
+      clearInterval(iv);
+      document.getElementById("statusPill").textContent = "6 台 WiFi + 6 枚 UKey 同步落座到位 · 磁吸自动吸合 · 6 路 UKey 单口汇总连台式机";
+    }
+  }, 20);
+};
+
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+renderer.domElement.addEventListener("pointerdown", e => {
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  ray.setFromCamera(mouse, camera);
+  const hits = ray.intersectObjects(clickable);
+  if (hits.length) {
+    const p = hits[0].object.userData;
+    document.getElementById("selInfo").innerHTML = `<b>${p.name}</b><br>${p.desc}`;
+    const tip = document.getElementById("partTip");
+    tip.innerHTML = `<b>${p.name}</b> — ${p.desc}`;
+    tip.style.display = "block";
+  }
+});
+
+window.addEventListener("resize", () => {
+  camera.aspect = container.clientWidth / container.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(container.clientWidth, container.clientHeight);
+});
+
+updateLayout();
+(function animate() {
+  requestAnimationFrame(animate);
+  if (airflowGroup.visible) {
+    const t = performance.now() * 0.00045;
+    for (const c of airParticles) {
+      const p = (c.userData.phase + t) % 1;
+      c.position.set(c.userData.x, c.userData.y, -10 + p * 108);
+    }
+  }
+  controls.update();
+  renderer.render(scene, camera);
+})();
+</script>
+</body>
+</html>
