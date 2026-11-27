@@ -10,6 +10,25 @@ public:
   CRGB leds[6];
   float busVolts = 5.10f;
   bool inaOk[2] = {false, false}; // 2× INA3221: 0x41 (槽 1-3) & 0x42 (槽 4-6)
+  bool mcpOk = false;             // 前盖 MCP23017 (0x20): GPA0..5=6×HL12C按键, GPB0..5=6×3V绿灯
+  bool insertIdentifyPending[6] = {false, false, false, false, false, false};
+  bool slotBtnWakePending[6] = {false, false, false, false, false, false};
+
+  void snapshotChargePins(bool out[6]) const {
+    for (int i = 0; i < 6; i++) out[i] = gSlots[i].charging;
+  }
+
+  void setRawChargePin(uint8_t idx, bool on) {
+    if (idx >= 6) return;
+    digitalWrite(PIN_CHARGE[idx], on ? HIGH : LOW);
+  }
+
+  void restoreChargePins(const bool saved[6]) {
+    for (int i = 0; i < 6; i++) {
+      digitalWrite(PIN_CHARGE[i], (saved[i] && gSlots[i].present) ? HIGH : LOW);
+    }
+    updateLeds();
+  }
 
   bool probeI2C(uint8_t addr) {
     Wire.beginTransmission(addr);
@@ -23,6 +42,39 @@ public:
     Wire.write((uint8_t)0x75);
     Wire.write((uint8_t)0x27);
     Wire.endTransmission();
+  }
+
+  bool mcpWriteReg(uint8_t reg, uint8_t val) {
+    Wire.beginTransmission(MCP23017_ADDR);
+    Wire.write(reg);
+    Wire.write(val);
+    return Wire.endTransmission() == 0;
+  }
+
+  uint8_t mcpReadReg(uint8_t reg, uint8_t fallback = 0xFF) {
+    Wire.beginTransmission(MCP23017_ADDR);
+    Wire.write(reg);
+    if (Wire.endTransmission(false) != 0) return fallback;
+    if (Wire.requestFrom(MCP23017_ADDR, (uint8_t)1) != 1) return fallback;
+    return Wire.read();
+  }
+
+  void initMcp23017() {
+    // Port A (GPA0..5): 6 颗 HL12C 自复式按键输入，开启内部 100kΩ 上拉 (按下接地为 0)
+    // Port B (GPB0..5): 6 颗 HL12C 3V 绿灯输出，低电平点亮、高电平熄灭 (LED+ 经 47Ω 接 3.3V)
+    mcpWriteReg(0x00, 0xFF); // IODIRA = 全输入
+    mcpWriteReg(0x0C, 0x3F); // GPPUA  = GPA0..5 内部上拉
+    mcpWriteReg(0x01, 0x00); // IODIRB = 全输出
+    mcpWriteReg(0x13, 0xFF); // GPIOB  = 初始全灭
+    lastMcpLedMask = 0xFF;
+  }
+
+  void setMcpLedMask(uint8_t mask) {
+    if (!mcpOk) return;
+    if (mask != lastMcpLedMask) {
+      lastMcpLedMask = mask;
+      mcpWriteReg(0x13, mask);
+    }
   }
 
   // 读取 INA3221 指定通道 (ch=0..2) 电流 (mA)，0.1Ω 采样电阻 -> 40µV/LSB -> 0.4mA/LSB
@@ -126,6 +178,10 @@ public:
     if (inaOk[1]) initIna3221(0x42);
     pushLog(String("INA3221 电流检测: #1(0x41)=") + (inaOk[0] ? "OK" : "未接") + " #2(0x42)=" + (inaOk[1] ? "OK" : "未接"));
 
+    mcpOk = probeI2C(MCP23017_ADDR);
+    if (mcpOk) initMcp23017();
+    pushLog(String("MCP23017 前盖6键灯板(0x20)=") + (mcpOk ? "OK" : "未接"));
+
     FastLED.addLeds<WS2812B, PIN_LED_DATA, GRB>(leds, 6);
     FastLED.setBrightness(48);
     updateLeds();
@@ -226,7 +282,7 @@ public:
     return true;
   }
 
-  // 主循环周期性巡检：微动去抖 + 充电定时 + 母线欠压保护 + INA3221 电流保护
+  // 主循环周期性巡检：微动去抖（拔出 20ms 秒断电防磁吸拉弧 + 落座 600ms 稳吸再上电）+ 充电定时 + 母线欠压保护 + INA3221 电流保护
   void tick() {
     uint32_t now = millis();
     for (int i = 0; i < 6; i++) {
@@ -235,20 +291,35 @@ public:
         rawPresent[i] = cur;
         lastDebounceMs[i] = now;
       }
-      if ((now - lastDebounceMs[i]) >= DEBOUNCE_MS && cur != gSlots[i].present) {
+      // 防磁吸热拔出拉弧：只要微动抬起超过 20ms 且当前正在充电，立刻先关断 LR7843 MOS（先断电、后离触点！）
+      if (!cur && gSlots[i].charging && (now - lastDebounceMs[i]) >= 20) {
+        setCharge(i, false);
+        gSlots[i].lastEvent = "拔出瞬断防拉弧";
+      }
+      uint32_t reqDebounce = cur ? 600UL : DEBOUNCE_MS;
+      if ((now - lastDebounceMs[i]) >= reqDebounce && cur != gSlots[i].present) {
         gSlots[i].present = cur;
         if (cur) {
           gSlots[i].fault = false;
+          gSlots[i].ssidVerified = false;
           gSlots[i].lastEvent = "已磁吸落座";
           pushLog(gSlots[i].name + " 磁吸落座");
           if (gCfg.onInsertChargeMin > 0) setCharge(i, true, gCfg.onInsertChargeMin);
+          if (gCfg.autoDiscoverOnInsert) insertIdentifyPending[i] = true;
         } else {
           setCharge(i, false);
+          insertIdentifyPending[i] = false;
           gSlots[i].wifiOnline = false;
+          gSlots[i].ssidVerified = false;
           gSlots[i].batteryPct = -1;
           gSlots[i].chargeMa = 0.0f;
+          if (!gSlots[i].manualBind) {
+            gSlots[i].ssid = "";
+            gSlots[i].wifiPass = "";
+            gSlots[i].name = "槽" + String(i + 1);
+          }
           gSlots[i].lastEvent = "已拔出";
-          pushLog(gSlots[i].name + " 已拔出");
+          pushLog("槽" + String(i + 1) + " 已拔出");
         }
         updateLeds();
       }
@@ -257,6 +328,16 @@ public:
         gSlots[i].lastEvent = "定时充电结束";
         pushLog(gSlots[i].name + " 定时充电结束");
       }
+    }
+
+    if (now - lastBtnPollMs >= 25) {
+      lastBtnPollMs = now;
+      pollSlotButtons(now);
+    }
+
+    if (now - lastLedBlinkMs >= 150) {
+      lastLedBlinkMs = now;
+      updateMcpLeds(now);
     }
 
     if (now - lastVoltCheckMs >= 500) {
@@ -282,22 +363,81 @@ public:
     }
   }
 
+  void pollSlotButtons(uint32_t now) {
+    if (!mcpOk) return;
+    uint8_t gpioa = mcpReadReg(0x12, 0xFF);
+    for (int i = 0; i < 6; i++) {
+      bool down = ((gpioa >> i) & 1) == 0;
+      if (down != rawBtnDown[i]) {
+        rawBtnDown[i] = down;
+        btnChangeMs[i] = now;
+      }
+      if ((now - btnChangeMs[i]) >= 40 && down != stableBtnDown[i]) {
+        stableBtnDown[i] = down;
+        if (down) {
+          if (gSlots[i].present) {
+            slotBtnWakePending[i] = true;
+            gSlots[i].waking = true;
+            gSlots[i].fault = false;
+            gSlots[i].lastEvent = "实体按键唤醒中...";
+            updateLeds();
+          } else {
+            emptyFlashUntilMs[i] = now + 180;
+            pushLog("实体按键：槽" + String(i + 1) + " 为空槽，跳过唤醒");
+            updateMcpLeds(now);
+          }
+        }
+      }
+    }
+  }
+
+  // 更新前盖 6 颗 HL12C 3V 绿灯 (灭=搜不到/空槽, 0.3s闪烁=激活中, 常亮=Wi-Fi可搜到)
+  void updateMcpLeds(uint32_t now) {
+    if (!mcpOk) return;
+    bool fastBlink = ((now / 300) % 2) == 0;
+    bool faultBlink = ((now / 700) % 2) == 0;
+    uint8_t mask = 0xFF; // 1=熄灭, 0=点亮 (低电平驱动 3V 绿灯)
+    for (int i = 0; i < 6; i++) {
+      const SlotState& s = gSlots[i];
+      bool on = false;
+      if (!s.present) {
+        on = (emptyFlashUntilMs[i] > 0 && (int32_t)(emptyFlashUntilMs[i] - now) > 0);
+      } else if (s.pressing || s.waking) {
+        on = fastBlink;
+      } else if (s.wifiOnline) {
+        on = true;
+      } else if (s.fault) {
+        on = faultBlink;
+      }
+      if (on) mask &= ~(1u << i);
+    }
+    setMcpLedMask(mask);
+  }
+
   void updateLeds() {
     for (int i = 0; i < 6; i++) {
       const SlotState& s = gSlots[i];
       if (!s.present)       leds[i] = CRGB::Black;
       else if (s.fault)     leds[i] = CRGB(220, 40, 40);   // 红：故障/未起充
-      else if (s.pressing)  leds[i] = CRGB(40, 120, 255);  // 蓝：正在按压
+      else if (s.pressing || s.waking) leds[i] = CRGB(40, 120, 255); // 蓝：激活唤醒中
       else if (s.wifiOnline) leds[i] = CRGB(35, 200, 100); // 绿：Wi-Fi 在线
       else if (s.charging)  leds[i] = CRGB(235, 145, 30);  // 橙：离线充电中
       else                  leds[i] = CRGB(30, 90, 120);   // 青暗：在位休眠/关机
     }
     FastLED.show();
+    updateMcpLeds(millis());
   }
 
 private:
   bool rawPresent[6] = {false};
   uint32_t lastDebounceMs[6] = {0};
+  bool rawBtnDown[6] = {false};
+  bool stableBtnDown[6] = {false};
+  uint32_t btnChangeMs[6] = {0};
+  uint32_t emptyFlashUntilMs[6] = {0};
+  uint32_t lastBtnPollMs = 0;
+  uint32_t lastLedBlinkMs = 0;
+  uint8_t  lastMcpLedMask = 0xFF;
   uint32_t lastVoltCheckMs = 0;
   uint8_t  inaTickDiv = 0;
 };

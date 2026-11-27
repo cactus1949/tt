@@ -42,7 +42,7 @@ public:
         btnLongHandled = false;
       } else if (!btnLongHandled && (millis() - btnDownMs >= 2000)) {
         btnLongHandled = true;
-        wake.queuedWakeAll = true;
+        wake.enqueueWakeAll();
       }
     } else if (btnDownMs > 0) {
       if (!btnLongHandled && (millis() - btnDownMs >= 50)) {

@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WifiRack v5.3 · 一体整壳单槽全通吃 3D 交互预览</title>
+<style>
+  :root {
+    --bg:#e9eef2; --panel:#f8fafc; --ink:#17212b; --muted:#5b6b7a; --line:#d5dfe8;
+    --accent:#0284c7; --accent-soft:#e0f2fe; --ok:#10b981; --warn:#f59e0b;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.5 -apple-system,"PingFang SC","Helvetica Neue",sans-serif; overflow:hidden; display:flex; height:100vh; }
+  aside { width:348px; background:var(--panel); border-right:1px solid var(--line); padding:14px 14px 18px; overflow:auto; display:flex; flex-direction:column; gap:11px; }
+  .eyebrow { font-size:10px; letter-spacing:.11em; color:var(--muted); text-transform:uppercase; font-weight:700; }
+  h1 { font-size:17px; margin:2px 0 4px; letter-spacing:-.01em; line-height:1.25; }
+  .badge { display:inline-block; font-size:11px; padding:2px 8px; border-radius:99px; background:var(--accent-soft); color:var(--accent); font-weight:600; }
+  .desc { color:var(--muted); font-size:12px; margin:5px 0 0; }
+  .links { display:flex; gap:10px; font-size:11px; margin-top:6px; }
+  .links a { color:var(--accent); text-decoration:none; font-weight:600; }
+  .links a:hover { text-decoration:underline; }
+  .sec { border-top:1px solid var(--line); padding-top:10px; }
+  .sec h2 { font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); margin:0 0 7px; display:flex; justify-content:space-between; align-items:center; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; }
+  button { font:inherit; color:var(--ink); border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 9px; cursor:pointer; font-size:12px; transition:all .14s; }
+  button:hover { border-color:#94a3b8; background:#f8fafc; }
+  button.primary { background:#1e293b; color:#fff; border-color:#1e293b; font-weight:600; }
+  button.primary:hover { background:#334155; }
+  button.active { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); font-weight:700; }
+  .dev-grid { display:grid; grid-template-columns:1fr; gap:5px; }
+  .dev-btn { text-align:left; padding:7px 10px; display:flex; justify-content:space-between; align-items:center; }
+  .dev-btn .sub { font-size:11px; color:var(--muted); font-weight:400; display:block; }
+  .dev-btn.active .sub { color:#0369a1; }
+  .dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; border:1px solid rgba(0,0,0,.2); }
+  label.chk { display:flex; align-items:center; gap:7px; font-size:12px; margin:5px 0; cursor:pointer; user-select:none; }
+  .slider-row { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin:4px 0 2px; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  .part-list { display:flex; flex-direction:column; gap:4px; max-height:190px; overflow:auto; padding-right:2px; }
+  .part-item { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:5px 8px; background:#fff; border:1px solid var(--line); border-radius:7px; font-size:11.5px; cursor:pointer; }
+  .part-item:hover { border-color:var(--accent); background:#f0f9ff; }
+  .part-item.hidden { opacity:.45; text-decoration:line-through; }
+  .part-item .tag { font-size:10px; padding:1px 5px; border-radius:4px; background:#e2e8f0; color:#475569; }
+  main { flex:1; position:relative; display:flex; flex-direction:column; min-width:0; }
+  #viewport { flex:1; position:relative; cursor:grab; }
+  #viewport:active { cursor:grabbing; }
+  .hud-top { position:absolute; top:12px; left:14px; right:14px; display:flex; justify-content:space-between; gap:10px; pointer-events:none; font-size:12px; color:var(--muted); flex-wrap:wrap; }
+  .hud-bot { position:absolute; bottom:12px; left:14px; right:14px; display:flex; justify-content:space-between; align-items:flex-end; pointer-events:none; font-size:12px; color:var(--muted); gap:10px; }
+  .pill { background:rgba(255,255,255,.90); backdrop-filter:blur(8px); border:1px solid var(--line); border-radius:99px; padding:5px 12px; pointer-events:auto; box-shadow:0 2px 8px rgba(15,23,42,.06); }
+  .info-card { background:#1e293be8; color:#f1f5f9; padding:8px 12px; border-radius:10px; max-width:380px; font-size:12px; pointer-events:auto; display:none; }
+</style>
+</head>
+<body>
+<aside>
+  <div>
+    <div class="eyebrow">WIFIRACK v5.3 · UNIBODY + INSET FLAT PLATES</div>
+    <h1>单槽一体整壳 v5.3 定型件<br>3D 实时装机预览</h1>
+    <span class="badge">一体整壳零顶缝 + 四边内嵌纯平板 + R32.4 大弧滑块 + 外露 21.8mm</span>
+    <div class="links">
+      <a href="index-v5.html">← 返回 6 槽整机预览</a>
+      <a href="h5.html">H5 控制端</a>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>📱 一键换机实测（正面朝右 +X，左侧双弹簧实时退让！）</h2>
+    <div class="dev-grid">
+      <button class="dev-btn active" data-dev="pro">
+        <span><b>华为随行 WiFi 3 Pro（实机对照）</b><span class="sub">E5783-836 · 蓝机 · 18.28mm · 正面朝右 · 键高 22.5mm</span></span>
+        <span class="dot" style="background:#3e5573;"></span>
+      </button>
+      <button class="dev-btn" data-dev="wifi3">
+        <span><b>华为随行 WiFi 3 New</b><span class="sub">E5576-820 · 白机 · 16.2mm · 左侧滑块退让 2.66mm</span></span>
+        <span class="dot" style="background:#f8fafc;"></span>
+      </button>
+      <button class="dev-btn" data-dev="wifi3_thin">
+        <span><b>华为随行 WiFi 3 薄款（极限验证）</b><span class="sub">E5576-855 · 白机 · 14.0mm · 左侧滑块依然贴紧</span></span>
+        <span class="dot" style="background:#cbd5e1;"></span>
+      </button>
+      <button class="dev-btn" data-dev="none">
+        <span><b>空槽（直视左侧蓝色防脱滑块 + 双弹簧）</b><span class="sub">看清 45° 燕尾防脱轨、底板止退柱与右偏钥匙孔</span></span>
+        <span class="dot" style="background:transparent;"></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>🎬 机构与拆装演示</h2>
+    <div class="slider-row"><span>单槽多轴爆炸图</span><b id="expVal">0%</b></div>
+    <input id="expSlider" type="range" min="0" max="100" value="0">
+    <div class="slider-row"><span>胶囊顶针按压行程 (0 待机 → 2.4mm)</span><b id="pressVal">0%</b></div>
+    <input id="pressSlider" type="range" min="0" max="100" value="0">
+    <div class="row" style="margin-top:6px;">
+      <button id="btnDemoPress" class="primary" style="flex:1;">⚡ 按键演示</button>
+      <button id="btnDemoDrop" style="flex:1;">⬇️ 落座演示</button>
+    </div>
+    <label class="chk" style="margin-top:8px;"><input id="chkXray" type="checkbox"> 🧊 外壳半透明 X 光（看左侧双弹簧滑块 + 胶囊顶针 + 微动）</label>
+    <label class="chk"><input id="chkDistinct" type="checkbox" checked> 🎨 区分一体整壳与前后内嵌平板配色</label>
+    <label class="chk"><input id="chkCovers" type="checkbox" checked> 显示前后纯平内嵌盖板（含四角 M3 螺丝）</label>
+    <label class="chk"><input id="chkElec" type="checkbox" checked> 显示五金件（MG90S / 磁吸头 / 微动 / M3 螺丝）</label>
+  </div>
+
+  <div class="sec">
+    <h2>📷 快速视角</h2>
+    <div class="row">
+      <button data-cam="iso" class="active">斜视</button>
+      <button data-cam="top">俯视看滑块</button>
+      <button data-cam="btn">后剖看顶针</button>
+      <button data-cam="front">正面</button>
+      <button data-cam="side">右侧</button>
+      <button data-cam="bot">仰视微动</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>🖨️ 10 件单槽打印件（点击显隐）</h2>
+    <div id="printList" class="part-list"></div>
+  </div>
+
+  <div class="sec">
+    <h2>零件详情</h2>
+    <p class="desc" id="selInfo">点击右侧任意 3D 零件查看说明；建议开「X 光」并来回切换 3 款机型，直看正面朝右(+X)对齐、外露 21.8mm 易取槽口与左侧蓝色双弹簧滑块实时退让！</p>
+  </div>
+</aside>
+
+<main>
+  <div id="viewport"></div>
+  <div class="hud-top">
+    <div class="pill">目录：<code>cad/out-v5/single-slot-test-print/v5_1slot_*.stl</code>（共 10 件 · 一体整壳仅内腔顶壁加支撑）</div>
+    <div class="pill" id="devStatus">当前机型：WiFi 3 Pro (18.28mm 蓝机) · 正面朝右(+X) · 外露 21.8mm 易取 · 左侧双弹簧滑块退让 4.74mm · 电源键在下方 22.5mm</div>
+  </div>
+  <div class="hud-bot">
+    <div class="pill">左键拖动旋转 · 滚轮缩放 · 右键平移 · 单击零件查看详情</div>
+    <div class="info-card" id="infoCard"></div>
+  </div>
+</main>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="data-v5-1slot.js"></script>
+<script>
+const DATA = window.SLOT1;
+const M = DATA.meta;
+const container = document.getElementById("viewport");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe9eef2);
+
+const camera = new THREE.PerspectiveCamera(35, container.clientWidth / container.clientHeight, 1, 2000);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(container.clientWidth, container.clientHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+
+scene.add(new THREE.HemisphereLight(0xf8fafc, 0xb8c4ce, 0.92));
+const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+keyLight.position.set(140, 240, 180);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+const d = 140;
+keyLight.shadow.camera.left = -d; keyLight.shadow.camera.right = d;
+keyLight.shadow.camera.top = d; keyLight.shadow.camera.bottom = -d;
+keyLight.shadow.bias = -0.0005;
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0xd8e8f2, 0.55);
+fillLight.position.set(-160, 120, -140);
+scene.add(fillLight);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(800, 800),
+  new THREE.ShadowMaterial({ opacity: 0.13 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = M.z0 - 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// CAD (X, Y, Z) -> Three.js (X, Z, -Y), centered around single-slot body
+const root = new THREE.Group();
+root.rotation.x = -Math.PI / 2;
+root.position.set(-M.cx, 0, M.cy);
+scene.add(root);
+
+function decodeGeom(g) {
+  const bPos = atob(g.pos), bIdx = atob(g.idx);
+  const uPos = new Uint8Array(bPos.length); for (let i = 0; i < bPos.length; i++) uPos[i] = bPos.charCodeAt(i);
+  const uIdx = new Uint8Array(bIdx.length); for (let i = 0; i < bIdx.length; i++) uIdx[i] = bIdx.charCodeAt(i);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(uPos.buffer), 3));
+  geo.setIndex(new THREE.BufferAttribute(new Uint32Array(uIdx.buffer), 1));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const geomCache = {};
+for (const [k, v] of Object.entries(DATA.geoms)) geomCache[k] = decodeGeom(v);
+
+const nodes = [];
+const clickable = [];
+const hiddenSet = new Set();
+
+for (const p of DATA.parts) {
+  const isMetal = /screw|mag_plug|dongle_plug|hl12c_metal|hl12c_nut|spring/.test(p.geom);
+  const mat = new THREE.MeshStandardMaterial({
+    color: p.color,
+    roughness: isMetal ? 0.28 : (p.group === "device" ? 0.44 : 0.56),
+    metalness: isMetal ? 0.68 : 0.08,
+  });
+  const mesh = new THREE.Mesh(geomCache[p.geom], mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData = { part: p };
+
+  const holder = new THREE.Group();
+  holder.position.set(p.pos[0], p.pos[1], p.pos[2]);
+  holder.add(mesh);
+  root.add(holder);
+
+  nodes.push({
+    p, holder, mesh,
+    basePos: new THREE.Vector3(...p.pos),
+    expVec: new THREE.Vector3(...(p.explodeVec || [0, 0, 0])),
+  });
+  clickable.push(mesh);
+}
+
+// State
+let activeDev = "pro";
+let expFrac = 0;
+let pressFrac = 0;
+let dropOffset = 0;
+let xrayOn = false;
+let distinctColors = true;
+let showCovers = true;
+let showElec = true;
+
+const distinctColorMap = {
+  t_body:  "#7ea89a", // 单槽主体：高级灰绿（与前白盖、后冰灰盖、蓝/白机器均高对比，接缝一目了然！）
+  t_front: "#f4f6f9", // 前盖：纯白
+  t_back:  "#d8e2ec", // 后盖：冷冰灰蓝
+};
+const unifiedColorMap = {
+  t_body:  "#edf0f2",
+  t_front: "#edf0f2",
+  t_back:  "#edf0f2",
+};
+
+const retractMap = { none: 0.0, wifi3_thin: 0.46, wifi3: 2.66, pro: 4.74 };
+
+function refreshScene() {
+  const dropFactor = Math.max(0, Math.min(1, 1 - dropOffset / 65));
+  const curRetract = (retractMap[activeDev] || 0) * dropFactor;
+
+  for (const n of nodes) {
+    const p = n.p;
+    const cmap = distinctColors ? distinctColorMap : unifiedColorMap;
+    if (cmap[p.id]) n.mesh.material.color.set(cmap[p.id]);
+    let vis = !hiddenSet.has(p.id);
+    if (p.deviceModel) {
+      vis = vis && (p.deviceModel === activeDev);
+    }
+    if (!showCovers && (p.group === "cover" || p.kind === "front" || p.kind === "back")) {
+      vis = false;
+    }
+    if (!showElec && (p.group === "elec" || p.group === "buy")) {
+      vis = false;
+    }
+    n.holder.visible = vis;
+
+    // Position = base + explode + dynamic stroke/drop/slider-retract (-X left side in v5.2!)
+    let px = n.basePos.x + n.expVec.x * expFrac;
+    let py = n.basePos.y + n.expVec.y * expFrac;
+    let pz = n.basePos.z + n.expVec.z * expFrac;
+
+    if (p.kind === "clamp_slider") {
+      px -= curRetract;
+    }
+    if (p.kind === "plunger") {
+      py -= M.plunger_stroke * pressFrac;
+    }
+    if (p.kind === "device") {
+      pz += dropOffset;
+    }
+    n.holder.position.set(px, py, pz);
+
+    if (p.kind === "cam") {
+      n.holder.rotation.z = THREE.MathUtils.degToRad(-115 * pressFrac);
+    }
+
+    const isShell = (p.group === "print" || p.group === "cover") && p.kind !== "plunger" && p.kind !== "cam" && p.kind !== "clamp_slider";
+    n.mesh.material.transparent = xrayOn && isShell;
+    n.mesh.material.opacity = (xrayOn && isShell) ? 0.24 : 1.0;
+    n.mesh.material.depthWrite = !(xrayOn && isShell);
+  }
+}
+
+// Build 10 printed parts list with live color swatches
+const printList = document.getElementById("printList");
+const printParts = DATA.parts.filter(p => p.id.startsWith("t_") && (p.group === "print" || p.group === "cover"));
+const swatchById = {};
+for (const p of printParts) {
+  const div = document.createElement("div");
+  div.className = "part-item";
+  const swColor = (distinctColors && distinctColorMap[p.id]) || p.color;
+  div.innerHTML = `<span style="display:flex;align-items:center;gap:6px;"><span class="dot" style="background:${swColor};"></span><span>${p.name}</span></span><span class="tag">${p.geom.includes("tpu") ? "TPU" : "PETG"}</span>`;
+  swatchById[p.id] = div.querySelector(".dot");
+  div.addEventListener("click", () => {
+    if (hiddenSet.has(p.id)) { hiddenSet.delete(p.id); div.classList.remove("hidden"); }
+    else { hiddenSet.add(p.id); div.classList.add("hidden"); }
+    refreshScene();
+  });
+  printList.appendChild(div);
+}
+function syncSwatches() {
+  const cmap = distinctColors ? distinctColorMap : unifiedColorMap;
+  for (const [id, dot] of Object.entries(swatchById)) {
+    if (cmap[id]) dot.style.background = cmap[id];
+  }
+}
+
+// Device switcher
+const statusMap = {
+  pro: "当前机型：WiFi 3 Pro (18.28mm 蓝机) · 正面朝右(+X) · 外露 21.8mm 易取 · 左侧双弹簧滑块退让 4.74mm · 电源键在下方 22.5mm",
+  wifi3: "当前机型：WiFi 3 New (16.2mm 白机) · 正面朝右(+X) · 外露 21.8mm 易取 · 左侧双弹簧滑块退让 2.66mm · 电源键在下方 27.0mm",
+  wifi3_thin: "当前机型：WiFi 3 薄款 (14.0mm 极限验证) · 左侧双弹簧滑块退让 0.46mm 依然把机身稳推贴紧右侧正面基准！",
+  none: "当前状态：空槽 · 可直接观察左侧(-X)蓝色 45° 燕尾防脱滑块 + 2×不锈钢弹簧、右侧(+X)磁吸槽与下方防旋转钥匙孔",
+};
+document.querySelectorAll(".dev-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".dev-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeDev = btn.dataset.dev;
+    document.getElementById("devStatus").textContent = statusMap[activeDev] || "";
+    refreshScene();
+  });
+});
+
+// Sliders & checkboxes
+const expSlider = document.getElementById("expSlider");
+const pressSlider = document.getElementById("pressSlider");
+expSlider.addEventListener("input", () => {
+  expFrac = Number(expSlider.value) / 100;
+  document.getElementById("expVal").textContent = `${expSlider.value}%`;
+  refreshScene();
+});
+pressSlider.addEventListener("input", () => {
+  pressFrac = Number(pressSlider.value) / 100;
+  document.getElementById("pressVal").textContent = `${pressSlider.value}%`;
+  refreshScene();
+});
+document.getElementById("chkXray").addEventListener("change", e => { xrayOn = e.target.checked; refreshScene(); });
+document.getElementById("chkDistinct").addEventListener("change", e => { distinctColors = e.target.checked; syncSwatches(); refreshScene(); });
+document.getElementById("chkCovers").addEventListener("change", e => { showCovers = e.target.checked; refreshScene(); });
+document.getElementById("chkElec").addEventListener("change", e => { showElec = e.target.checked; refreshScene(); });
+
+// Animations
+let animTask = null;
+document.getElementById("btnDemoPress").addEventListener("click", () => {
+  const t0 = performance.now();
+  animTask = (now) => {
+    const u = Math.min(1, (now - t0) / 1400);
+    const val = u < 0.35 ? (u / 0.35) : (u < 0.65 ? 1 : (1 - (u - 0.65) / 0.35));
+    pressFrac = Math.max(0, Math.min(1, val));
+    pressSlider.value = Math.round(pressFrac * 100);
+    document.getElementById("pressVal").textContent = `${pressSlider.value}%`;
+    refreshScene();
+    return u < 1;
+  };
+});
+document.getElementById("btnDemoDrop").addEventListener("click", () => {
+  if (activeDev === "none") {
+    activeDev = "pro";
+    document.querySelectorAll(".dev-btn").forEach(b => b.classList.toggle("active", b.dataset.dev === "pro"));
+    document.getElementById("devStatus").textContent = statusMap[activeDev] || "";
+  }
+  const t0 = performance.now();
+  animTask = (now) => {
+    const u = Math.min(1, (now - t0) / 1500);
+    const ease = u < 0.5 ? (1 - Math.pow(1 - u * 2, 2)) : (1 - Math.pow((u - 0.5) * 2, 2));
+    dropOffset = 88 * ease;
+    refreshScene();
+    return u < 1;
+  };
+});
+
+// Camera presets
+const camPresets = {
+  iso:   { pos: [145, 130, 145], tgt: [0, 44, 0] },
+  top:   { pos: [8, 225, 22],    tgt: [0, 42, 6] },
+  btn:   { pos: [95, 58, -110],  tgt: [-4, 28, -24] },
+  front: { pos: [0, 56, 210],    tgt: [0, 46, 0] },
+  side:  { pos: [215, 56, 0],    tgt: [0, 46, 0] },
+  bot:   { pos: [95, -95, 95],   tgt: [0, 0, -8] },
+};
+function setCam(name) {
+  const c = camPresets[name] || camPresets.iso;
+  camera.position.set(...c.pos);
+  controls.target.set(...c.tgt);
+  controls.update();
+  document.querySelectorAll("[data-cam]").forEach(b => b.classList.toggle("active", b.dataset.cam === name));
+}
+document.querySelectorAll("[data-cam]").forEach(b => b.addEventListener("click", () => setCam(b.dataset.cam)));
+
+// Picking
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let downPos = null;
+renderer.domElement.addEventListener("pointerdown", e => { downPos = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!downPos || Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(clickable.filter(m => m.parent.visible), false);
+  const card = document.getElementById("infoCard");
+  if (hits.length) {
+    const p = hits[0].object.userData.part;
+    document.getElementById("selInfo").innerHTML = `<b>${p.name}</b><br>${p.desc}`;
+    card.innerHTML = `<b>${p.name}</b><div style="opacity:.85;margin-top:2px;">${p.desc}</div>`;
+    card.style.display = "block";
+  } else {
+    card.style.display = "none";
+  }
+});
+
+window.addEventListener("resize", () => {
+  camera.aspect = container.clientWidth / container.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(container.clientWidth, container.clientHeight);
+});
+
+setCam("iso");
+refreshScene();
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  if (animTask && !animTask(now)) animTask = null;
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate(performance.now());
+</script>
+</body>
+</html>

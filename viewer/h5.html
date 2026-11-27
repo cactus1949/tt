@@ -2,152 +2,916 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>WifiRack Studio v4.2 · 定时唤醒工作站</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f3f5f8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>WifiRack · 智能随身 Wi-Fi 工作台</title>
 <style>
   :root {
-    --bg:#eef2f4; --card:#ffffff; --ink:#1c252b; --muted:#61717b; --line:#d8e1e6;
-    --accent:#266985; --ok:#248a5b; --warn:#c97b1e; --bad:#c74343; --dark:#161d22;
+    --canvas: #eaedf2;
+    --bg: #f3f5f8;
+    --surface: #ffffff;
+    --surface-2: #f6f8fa;
+    --ink: #0f172a;
+    --ink-2: #334155;
+    --muted: #64748b;
+    --muted-2: #94a3b8;
+    --line: rgba(15, 23, 42, 0.075);
+    --line-strong: rgba(15, 23, 42, 0.14);
+    --charcoal: #182026;
+    --charcoal-2: #243039;
+    --brand: #0f6cbd;
+    --brand-soft: #e6f2fc;
+    --ok: #059669;
+    --ok-bright: #10b981;
+    --ok-soft: #e6f9f1;
+    --ok-bg: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%);
+    --wake-bg: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+    --warn: #d97706;
+    --warn-soft: #fef3c7;
+    --bad: #dc2626;
+    --bad-soft: #fee2e2;
+    --r-xl: 22px;
+    --r-lg: 18px;
+    --r-md: 14px;
+    --r-sm: 10px;
+    --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.045), 0 1px 2px rgba(15, 23, 42, 0.03);
+    --shadow-float: 0 12px 32px rgba(15, 23, 42, 0.13), 0 2px 8px rgba(15, 23, 42, 0.06);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-t: env(safe-area-inset-top, 0px);
   }
-  * { box-sizing:border-box; }
-  body { margin:0; background:#d7dfe3; color:var(--ink); font:14px/1.45 -apple-system,"PingFang SC","Helvetica Neue",sans-serif; }
-  .app { max-width:520px; min-height:100svh; margin:0 auto; background:var(--bg); display:flex; flex-direction:column; box-shadow:0 0 40px #00000014; }
-  header { background:var(--dark); color:#edf4f7; padding:16px 16px 14px; }
-  .head-top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  .eyebrow { font-size:10px; letter-spacing:.12em; color:#8ba3b0; text-transform:uppercase; }
-  h1 { font-size:19px; margin:2px 0 0; font-weight:650; }
-  .mode-pill { font-size:11px; padding:3px 9px; border-radius:99px; background:#243540; color:#7ad6f8; font-weight:600; }
-  .oled { margin-top:12px; background:#071016; border:1px solid #284252; border-radius:10px; padding:10px 12px; font:12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace; color:#6ce0ff; display:flex; justify-content:space-between; align-items:center; gap:10px; }
-  .oled-time { font-size:20px; font-weight:700; letter-spacing:.04em; color:#8ef0ff; }
-  .oled-sub { font-size:11px; color:#8de8b4; }
-  .oled-bars { display:flex; gap:5px; }
-  .oled-bar { width:18px; height:24px; border:1px solid #356a84; border-radius:3px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:2px 0; font-size:9px; color:#b8e6ff; }
-  .oled-bar i { width:12px; height:8px; border-radius:1px; background:#1b3340; display:block; }
-  .oled-bar.on i { background:#44df91; }
-  .oled-bar.chg i { background:#f0a23b; }
-  .oled-bar.bad i { background:#e65555; }
-  .toolbar { display:flex; gap:8px; padding:12px 14px 4px; }
-  .toolbar button { flex:1; }
-  main { flex:1; padding:8px 14px 86px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; }
-  .card-hd { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  .slot-title { font-weight:650; font-size:15px; display:flex; align-items:center; gap:7px; }
-  .led { width:9px; height:9px; border-radius:50%; background:#adb8be; display:inline-block; }
-  .led.on { background:var(--ok); box-shadow:0 0 0 3px #248a5b26; }
-  .led.chg { background:var(--warn); box-shadow:0 0 0 3px #c97b1e26; }
-  .led.press { background:#3277e0; box-shadow:0 0 0 3px #3277e033; }
-  .led.bad { background:var(--bad); box-shadow:0 0 0 3px #c743432b; }
-  .tag { font-size:11px; padding:2px 8px; border-radius:99px; background:#eef3f6; color:var(--muted); font-weight:500; }
-  .tag.ok { background:#e2f5eb; color:var(--ok); }
-  .tag.warn { background:#fcf0df; color:var(--warn); }
-  .tag.bad { background:#fbe7e7; color:var(--bad); }
-  .sub { font-size:12px; color:var(--muted); margin-top:4px; }
-  .row { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
-  button, select, input { font:inherit; color:var(--ink); }
-  button { border:1px solid var(--line); background:#fff; border-radius:9px; padding:7px 10px; cursor:pointer; font-size:13px; }
-  button:hover { border-color:#a5b7c1; }
-  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:600; }
-  button.dark { background:var(--dark); color:#fff; border-color:var(--dark); font-weight:600; }
-  button:disabled { opacity:.42; cursor:not-allowed; }
-  label { display:block; font-size:12px; color:var(--muted); margin:9px 0 4px; }
-  input[type=text], input[type=password], input[type=time], input[type=number], select { width:100%; border:1px solid var(--line); background:#fff; border-radius:9px; padding:8px 10px; }
-  input[type=range] { width:100%; accent-color:var(--accent); }
-  .days { display:flex; gap:4px; }
-  .days button { flex:1; padding:6px 0; font-size:12px; }
-  .days button.on { background:#e2eff5; border-color:var(--accent); color:var(--accent); font-weight:600; }
-  .log { font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; max-height:200px; overflow:auto; color:var(--muted); }
-  .log div { padding:5px 0; border-bottom:1px solid var(--line); }
-  nav { position:fixed; left:50%; transform:translateX(-50%); bottom:0; width:min(520px,100%); display:grid; grid-template-columns:repeat(4,1fr); background:#ffffffef; border-top:1px solid var(--line); backdrop-filter:blur(10px); }
-  nav button { border:0; background:transparent; padding:11px 0 13px; font-size:12px; color:var(--muted); border-radius:0; }
-  nav button.on { color:var(--accent); font-weight:650; }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .shell {
+    max-width: 430px;
+    min-height: 100svh;
+    margin: 0 auto;
+    background: var(--bg);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.05), 0 20px 60px rgba(15, 23, 42, 0.09);
+  }
+  @media (max-width: 440px) {
+    html, body { background: var(--bg); }
+    .shell { max-width: 100%; box-shadow: none; }
+  }
+
+  /* 顶部毛玻璃导航栏 */
+  .topbar {
+    position: sticky; top: 0; z-index: 25;
+    padding: calc(10px + var(--safe-t)) 15px 9px;
+    background: rgba(243, 245, 248, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .back-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--surface);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; color: var(--ink); flex-shrink: 0;
+  }
+  .back-btn:active { transform: scale(0.92); }
+  .topbar-title {
+    margin: 0; font-size: 19px; font-weight: 750; letter-spacing: -0.02em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 600;
+    background: var(--surface); color: var(--ink-2);
+    border: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .live-dot {
+    width: 6.5px; height: 6.5px; border-radius: 50%;
+    background: var(--ok-bright); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+  }
+  .live-dot.sim { background: var(--warn); box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.2); }
+  .live-dot.busy { animation: dotPulse 1s ease-in-out infinite; }
+  @keyframes dotPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.35); opacity: .65; } }
+
+  .icon-btn {
+    width: 35px; height: 35px; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--surface);
+    color: var(--ink-2);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: var(--shadow-card); flex-shrink: 0;
+    transition: transform .13s ease;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn.spin svg { animation: spin .85s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  main { flex: 1; padding: 4px 14px calc(92px + var(--safe-b)); }
+
+  /* ======================== 首页：3D 实时数字孪生舞台 ======================== */
+  .stage-card {
+    background: radial-gradient(120% 95% at 50% 10%, #ffffff 0%, #eaf0f6 72%, #dfe7f0 100%);
+    border-radius: 24px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 8px 26px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .stage-top-hud {
+    position: absolute; top: 10px; left: 12px; right: 12px; z-index: 3;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none;
+  }
+  .hud-pill {
+    pointer-events: auto;
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    font-size: 11.5px; font-weight: 650; color: var(--ink-2);
+  }
+  .hud-pill b { color: var(--ok); }
+  .hud-pill.warn b { color: var(--warn); }
+
+  .stage-canvas-wrap {
+    width: 100%;
+    height: 228px;
+    position: relative;
+    touch-action: none;
+    cursor: grab;
+  }
+  .stage-canvas-wrap:active { cursor: grabbing; }
+  #rack3d { width: 100%; height: 100%; display: block; }
+
+  .stage-bot-hud {
+    position: absolute; bottom: 9px; left: 12px; right: 12px; z-index: 3;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none;
+  }
+  .drag-hint {
+    font-size: 10.5px; font-weight: 600; color: rgba(51, 65, 85, 0.72);
+    background: rgba(255, 255, 255, 0.68);
+    padding: 3px 8px; border-radius: 999px;
+    backdrop-filter: blur(8px);
+    transition: opacity .35s ease;
+  }
+  .drag-hint.faded { opacity: 0.35; }
+  .cam-pills {
+    pointer-events: auto;
+    display: inline-flex; gap: 4px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    padding: 2.5px; border-radius: 999px;
+  }
+  .cam-pills button {
+    border: 0; background: transparent; color: var(--muted);
+    font-size: 10.5px; font-weight: 650;
+    padding: 3px 8px; border-radius: 999px; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .cam-pills button.on { background: var(--charcoal); color: #fff; }
+
+  /* 舞台下方精简操作条 */
+  .dock-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 10px; padding: 0 2px;
+  }
+  .dock-legend {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 11.5px; font-weight: 600; color: var(--muted);
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 4px; }
+  .leg-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .btn-wake-all {
+    height: 36px; padding: 0 14px;
+    border-radius: 999px; border: 0;
+    background: var(--charcoal); color: #fff;
+    font-size: 12.5px; font-weight: 650;
+    display: inline-flex; align-items: center; gap: 6px;
+    box-shadow: 0 4px 12px rgba(24, 32, 38, 0.22);
+    cursor: pointer; transition: transform .13s ease, opacity .15s ease;
+  }
+  .btn-wake-all:active { transform: scale(0.95); }
+
+  /* ======================== 首页：横排 6 物理槽位阵列 ======================== */
+  .rack-row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .slot-col {
+    border-radius: 16px;
+    padding: 8px 4px 8px;
+    min-height: 152px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+    transition: transform .15s ease, box-shadow .2s ease, border-color .2s ease, background .25s ease;
+    overflow: hidden;
+  }
+  .slot-col:active { transform: scale(0.96); }
+
+  /* 状态 1：空槽（凹陷虚线、极低视觉权重，一眼区分！） */
+  .slot-col.empty {
+    background: rgba(15, 23, 42, 0.028);
+    border: 1.5px dashed rgba(15, 23, 42, 0.14);
+    box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.03);
+  }
+
+  /* 状态 2：在位休眠 / 搜不到 Wi-Fi（纯白浮雕卡，清晰深色开关等待唤醒） */
+  .slot-col.standby {
+    background: var(--surface);
+    border: 1.5px solid rgba(15, 23, 42, 0.11);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.055);
+  }
+
+  /* 状态 3：唤醒中（流光蓝动画） */
+  .slot-col.waking {
+    background: var(--wake-bg);
+    border: 1.5px solid rgba(14, 165, 233, 0.55);
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.22);
+  }
+  .slot-col.waking::before {
+    content: "";
+    position: absolute; inset: -40% -60%;
+    background: linear-gradient(120deg, transparent 35%, rgba(255, 255, 255, 0.65) 50%, transparent 65%);
+    animation: sheen 1.2s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes sheen { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+
+  /* 状态 4：已唤醒 / Wi-Fi 可搜到（鲜明翡翠绿浅底 + 柔和外发光 + 呼吸波纹！） */
+  .slot-col.online {
+    background: var(--ok-bg);
+    border: 1.5px solid rgba(16, 185, 129, 0.52);
+    box-shadow: 0 6px 18px rgba(16, 185, 129, 0.19), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  /* 状态 5：异常 */
+  .slot-col.fault {
+    background: linear-gradient(180deg, #fff5f5 0%, #fee2e2 100%);
+    border: 1.5px solid rgba(220, 38, 38, 0.45);
+  }
+
+  /* 在 3D 中点选时的外框高亮 */
+  .slot-col.focused {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
+  }
+
+  .sc-top {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 2px;
+    font-size: 10.5px; font-weight: 750; color: var(--muted);
+    position: relative; z-index: 1;
+  }
+  .slot-col.online .sc-top { color: #047857; }
+  .slot-col.empty .sc-top { color: var(--muted-2); }
+  .sc-chg {
+    color: var(--warn);
+    display: inline-flex; align-items: center;
+    animation: chgPulse 1.8s ease-in-out infinite;
+  }
+  @keyframes chgPulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+
+  /* 双态 Wi-Fi 可搜到 / 搜不到核心状态图标 */
+  .sc-wifi {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; z-index: 1;
+  }
+  .slot-col.online .sc-wifi {
+    background: rgba(16, 185, 129, 0.18);
+    color: #059669;
+  }
+  .slot-col.online .sc-wifi::after {
+    content: "";
+    position: absolute; inset: -2px; border-radius: 50%;
+    border: 1.5px solid rgba(16, 185, 129, 0.55);
+    animation: wifiRipple 2.2s ease-out infinite;
+  }
+  @keyframes wifiRipple {
+    0% { transform: scale(0.95); opacity: 0.85; }
+    100% { transform: scale(1.42); opacity: 0; }
+  }
+  .slot-col.standby .sc-wifi {
+    background: #f1f5f9;
+    color: #94a3b8;
+  }
+  .slot-col.waking .sc-wifi {
+    background: rgba(14, 165, 233, 0.2);
+    color: #0284c7;
+    animation: dotPulse 0.9s ease-in-out infinite;
+  }
+  .slot-col.empty .sc-wifi {
+    color: #cbd5e1;
+  }
+  .slot-col.fault .sc-wifi {
+    background: rgba(220, 38, 38, 0.14);
+    color: var(--bad);
+  }
+
+  .sc-name {
+    font-size: 11px; font-weight: 700;
+    line-height: 1.22; text-align: center;
+    color: var(--ink);
+    width: 100%; padding: 0 2px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; word-break: break-all;
+    min-height: 26px;
+    position: relative; z-index: 1;
+  }
+  .slot-col.empty .sc-name { color: var(--muted-2); font-weight: 500; }
+  .slot-col.online .sc-name { color: #064e3b; }
+
+  /* 单槽极简电源/唤醒开关按钮 */
+  .sc-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; position: relative; z-index: 2;
+    transition: transform .13s ease, background .2s ease, box-shadow .2s ease;
+  }
+  .sc-btn:active { transform: scale(0.86); }
+  .slot-col.standby .sc-btn {
+    background: var(--charcoal); color: #ffffff;
+    box-shadow: 0 3px 8px rgba(24, 32, 38, 0.25);
+  }
+  .slot-col.online .sc-btn {
+    background: #10b981; color: #ffffff;
+    box-shadow: 0 3px 10px rgba(16, 185, 129, 0.38);
+  }
+  .slot-col.waking .sc-btn {
+    background: #0284c7; color: #ffffff;
+  }
+  .slot-col.fault .sc-btn {
+    background: var(--bad); color: #ffffff;
+  }
+  .slot-col.empty .sc-btn {
+    background: transparent; color: rgba(15, 23, 42, 0.16);
+    border: 1px dashed rgba(15, 23, 42, 0.15);
+    pointer-events: none;
+  }
+
+  /* 首页：仅展示已启用的定时摘要卡 */
+  .sec-hd {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 2px 3px 8px; font-size: 13px; font-weight: 700; color: var(--ink-2);
+  }
+  .sec-link {
+    border: 0; background: transparent; padding: 2px 4px;
+    font-size: 12px; font-weight: 600; color: var(--brand); cursor: pointer;
+  }
+  .sched-mini {
+    background: var(--surface);
+    border-radius: var(--r-lg);
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+  }
+  .sched-mini:active { transform: scale(0.985); }
+  .sched-mini-time { font-size: 22px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.1; }
+  .sched-mini-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .sched-empty-bar {
+    background: var(--surface);
+    border-radius: var(--r-md);
+    padding: 12px 14px;
+    border: 1px dashed var(--line-strong);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12.5px; color: var(--muted); cursor: pointer;
+  }
+
+  /* ======================== 通用卡片、开关、按钮、表单 ======================== */
+  .card {
+    background: var(--surface);
+    border-radius: var(--r-lg);
+    padding: 15px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
+    margin-bottom: 11px;
+  }
+  .card-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+  .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .ios-switch { position: relative; width: 48px; height: 28px; flex-shrink: 0; }
+  .ios-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .ios-track {
+    position: absolute; inset: 0; border-radius: 999px;
+    background: #d1d5db; transition: background .2s ease; cursor: pointer;
+  }
+  .ios-track::after {
+    content: ""; position: absolute; left: 2px; top: 2px;
+    width: 24px; height: 24px; border-radius: 50%; background: #fff;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+    transition: transform .22s cubic-bezier(.3, 1.15, .4, 1);
+  }
+  .ios-switch input:checked + .ios-track { background: var(--ok-bright); }
+  .ios-switch input:checked + .ios-track::after { transform: translateX(20px); }
+
+  .btn {
+    height: 44px; border-radius: 13px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface); color: var(--ink);
+    font-size: 14px; font-weight: 650; padding: 0 14px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; white-space: nowrap;
+    transition: transform .13s ease, opacity .15s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.full { width: 100%; }
+  .btn.primary { background: var(--charcoal); border-color: var(--charcoal); color: #fff; }
+  .btn.brand { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn.soft { background: var(--brand-soft); border-color: transparent; color: var(--brand); }
+  .btn.ok { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+  .btn.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+  .btn.bad { background: var(--bad-soft); border-color: transparent; color: var(--bad); }
+  .btn.sm { height: 36px; font-size: 12.5px; border-radius: 10px; padding: 0 12px; }
+
+  .inp {
+    width: 100%; height: 44px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2); border-radius: 12px;
+    padding: 0 13px; font-size: 14px; color: var(--ink); outline: none;
+  }
+  .inp:focus { border-color: var(--brand); background: #fff; }
+  .inp-time { height: 52px; font-size: 26px; font-weight: 750; text-align: center; letter-spacing: 0.04em; }
+  .lbl { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 11px 0 5px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .field-row { display: flex; gap: 8px; align-items: center; }
+
+  .pill-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 650; padding: 3px 8px; border-radius: 999px;
+    background: var(--surface-2); color: var(--muted);
+  }
+  .pill-tag.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill-tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill-tag.info { background: var(--brand-soft); color: var(--brand); }
+  .pill-tag.bad { background: var(--bad-soft); color: var(--bad); }
+
+  /* ======================== 定时任务独立页 ======================== */
+  .sched-hero {
+    background: linear-gradient(145deg, #1d262e 0%, #141a20 100%);
+    color: #fff; border-radius: var(--r-xl); padding: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 13px;
+    box-shadow: 0 8px 24px rgba(20, 26, 32, 0.16);
+  }
+  .sched-hero-time { font-size: 28px; font-weight: 750; line-height: 1.05; letter-spacing: -0.02em; }
+  .sched-hero-sub { font-size: 12px; color: rgba(255, 255, 255, 0.65); margin-top: 4px; }
+  .sched-card {
+    background: var(--surface); border-radius: var(--r-lg); padding: 14px 15px;
+    border: 1px solid var(--line); box-shadow: var(--shadow-card);
+    margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    cursor: pointer; transition: opacity .2s ease;
+  }
+  .sched-card.off { opacity: 0.62; }
+  .sched-card:active { transform: scale(0.985); }
+  .sched-time { font-size: 28px; font-weight: 750; letter-spacing: -0.03em; line-height: 1.05; }
+  .sched-meta { margin-top: 5px; font-size: 12px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+  /* ======================== 我的 / 设置页 ======================== */
+  .init-banner {
+    background: linear-gradient(135deg, #0f6cbd 0%, #0b4f8a 100%);
+    color: #fff; border-radius: var(--r-xl); padding: 16px;
+    margin-bottom: 13px;
+    box-shadow: 0 8px 22px rgba(15, 108, 189, 0.24);
+  }
+  .init-banner h3 { margin: 0; font-size: 16px; font-weight: 750; }
+  .init-banner p { margin: 5px 0 12px; font-size: 12.5px; color: rgba(255, 255, 255, 0.84); line-height: 1.5; }
+  .init-banner-btn {
+    height: 40px; width: 100%; border: 0; border-radius: 12px;
+    background: #fff; color: #0b4f8a; font-size: 13.5px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer;
+  }
+  .init-banner-btn:active { transform: scale(0.98); }
+
+  /* iOS 分组设置列表 */
+  .menu-group {
+    background: var(--surface); border-radius: var(--r-lg);
+    border: 1px solid var(--line); box-shadow: var(--shadow-card);
+    overflow: hidden; margin-bottom: 12px;
+  }
+  .menu-item {
+    width: 100%; border: 0; background: transparent;
+    padding: 13px 15px; text-align: left;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border-bottom: 1px solid var(--line); cursor: pointer;
+  }
+  .menu-item:last-child { border-bottom: 0; }
+  .menu-item:active { background: var(--surface-2); }
+  .menu-item-l { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .menu-ico {
+    width: 34px; height: 34px; border-radius: 10px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--surface-2); color: var(--ink-2); flex-shrink: 0;
+  }
+  .menu-ico.brand { background: var(--brand-soft); color: var(--brand); }
+  .menu-ico.ok { background: var(--ok-soft); color: var(--ok); }
+  .menu-ico.warn { background: var(--warn-soft); color: var(--warn); }
+  .menu-title { font-size: 14px; font-weight: 650; color: var(--ink); }
+  .menu-sub { font-size: 11.5px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .menu-arrow { color: var(--muted-2); font-size: 16px; flex-shrink: 0; }
+
+  /* 档案 CRUD 列表行 */
+  .prof-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 0; border-bottom: 1px solid var(--line); cursor: pointer;
+  }
+  .prof-row:last-child { border-bottom: 0; padding-bottom: 2px; }
+  .prof-row:first-child { padding-top: 2px; }
+
+  /* 藏深的工程调试入口（视觉低权重） */
+  .dev-entry {
+    margin-top: 16px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .dev-entry button {
+    border: 0; background: transparent;
+    color: var(--muted-2); font-size: 12px; font-weight: 600;
+    padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .dev-entry button:active { background: rgba(15, 23, 42, 0.05); color: var(--muted); }
+
+  /* ======================== 二级工程调试页（4 分类子 Tab，再也不用翻半天） ======================== */
+  .subtabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+    background: var(--surface); padding: 4px;
+    border-radius: 14px; border: 1px solid var(--line);
+    box-shadow: var(--shadow-card); margin-bottom: 12px;
+  }
+  .subtabs button {
+    height: 36px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--muted);
+    font-size: 12.5px; font-weight: 650; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .subtabs button.on { background: var(--charcoal); color: #fff; }
+
+  .seg6 {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px;
+    background: var(--surface-2); padding: 4px;
+    border-radius: 13px; border: 1px solid var(--line); margin-bottom: 11px;
+  }
+  .seg6 button {
+    height: 36px; border: 0; border-radius: 9px;
+    background: transparent; color: var(--muted);
+    font-size: 13px; font-weight: 700; cursor: pointer; position: relative;
+  }
+  .seg6 button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1); }
+  .seg6 .sdot { position: absolute; right: 5px; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: #cbd5e1; }
+  .seg6 .sdot.ok { background: var(--ok-bright); }
+  .seg6 .sdot.pre { background: var(--warn); }
+
+  .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 10px; }
+  .chip {
+    border: 1px solid var(--line-strong); background: var(--surface-2);
+    color: var(--ink-2); border-radius: 999px; padding: 5px 11px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .chip.on { background: var(--brand-soft); border-color: rgba(15, 108, 189, 0.35); color: var(--brand); }
+
+  .slider-box {
+    background: var(--surface-2); border-radius: 13px;
+    padding: 10px 13px; margin-bottom: 9px; border: 1px solid var(--line);
+  }
+  .slider-hd { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 5px; }
+  input[type=range] { width: 100%; height: 28px; accent-color: var(--charcoal); margin: 0; }
+
+  .hw-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 12px; }
+  .hw-item { background: var(--surface-2); border-radius: 12px; padding: 9px 10px; border: 1px solid var(--line); }
+  .hw-item span { display: block; font-size: 11px; color: var(--muted); }
+  .hw-item b { display: block; margin-top: 2px; font-size: 13px; font-weight: 700; }
+  .hw-item.ok b { color: var(--ok); }
+  .hw-item.bad b { color: var(--bad); }
+
+  .log-box {
+    background: #141a1f; color: #cbd5e1; border-radius: 14px;
+    padding: 11px 13px;
+    font: 11.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    max-height: 360px; overflow: auto;
+  }
+  .log-box div { padding: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+  .log-box div:last-child { border-bottom: 0; }
+
+  .job-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--brand-soft); color: #0b4f8a;
+    border: 1px solid rgba(15, 108, 189, 0.16);
+    border-radius: var(--r-md); padding: 9px 12px; margin-bottom: 10px;
+    font-size: 12px; font-weight: 600;
+  }
+  .job-strip button {
+    border: 0; background: rgba(15, 108, 189, 0.14); color: #0b4f8a;
+    border-radius: 8px; padding: 4px 9px; font-size: 11px; font-weight: 650; cursor: pointer;
+  }
+
+  /* 星期 / 槽位圆形选择器 */
+  .day-pills { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 8px 0 12px; }
+  .day-pills button {
+    height: 38px; border-radius: 50%; border: 1px solid var(--line-strong);
+    background: var(--surface-2); color: var(--muted); font-size: 12.5px; font-weight: 650; cursor: pointer;
+  }
+  .day-pills button.on { background: var(--charcoal); border-color: var(--charcoal); color: #fff; }
+  .slot-picks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0 12px; }
+  .slot-picks button {
+    height: 36px; border-radius: 10px; border: 1px solid var(--line-strong);
+    background: var(--surface-2); color: var(--muted); font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .slot-picks button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+  /* 底部悬浮三 Tab 毛玻璃导航栏（首页 / 定时 / 我的） */
+  .tabbar-wrap {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+    pointer-events: none; display: flex; justify-content: center;
+    padding: 0 16px calc(11px + var(--safe-b));
+  }
+  .tabbar-wrap.hidden { display: none; }
+  .tabbar {
+    pointer-events: auto; width: 100%; max-width: 398px;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: var(--shadow-float);
+    border-radius: 22px; padding: 5px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  }
+  .tab-btn {
+    height: 46px; border: 0; border-radius: 17px;
+    background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 650;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    cursor: pointer; transition: background .18s ease, color .18s ease, transform .12s ease;
+  }
+  .tab-btn:active { transform: scale(0.95); }
+  .tab-btn.active { background: var(--charcoal); color: #fff; box-shadow: 0 4px 12px rgba(24, 32, 38, 0.22); }
+
+  /* 底部抽屉 Bottom Sheet */
+  .backdrop {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(15, 23, 42, 0.42);
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s ease;
+  }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    width: 100%; max-width: 430px;
+    background: var(--surface); border-radius: 24px 24px 0 0;
+    padding: 10px 18px calc(20px + var(--safe-b));
+    box-shadow: 0 -10px 40px rgba(15, 23, 42, 0.18);
+    transform: translateY(100%);
+    transition: transform .26s cubic-bezier(.22, 1, .36, 1);
+    max-height: 86svh; overflow-y: auto;
+  }
+  .backdrop.open .sheet { transform: translateY(0); }
+  .sheet-handle { width: 38px; height: 4px; border-radius: 999px; background: #cbd5e1; margin: 0 auto 13px; }
+  .sheet-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 13px; }
+  .sheet-title { font-size: 17px; font-weight: 750; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .sheet-close {
+    width: 32px; height: 32px; border-radius: 50%; border: 0;
+    background: var(--surface-2); color: var(--muted);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+  }
+  .stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 13px; }
+  .stat-box { background: var(--surface-2); border-radius: 13px; padding: 10px 6px; border: 1px solid var(--line); text-align: center; }
+  .stat-box span { display: block; font-size: 11px; color: var(--muted); }
+  .stat-box b { display: block; margin-top: 3px; font-size: 13.5px; font-weight: 750; }
+  .list-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid var(--line);
+  }
+  .list-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+  /* 轻提示 Toast */
+  .toast {
+    position: fixed; left: 50%; top: calc(14px + var(--safe-t));
+    transform: translate(-50%, -18px); z-index: 90;
+    background: rgba(20, 26, 31, 0.94); color: #fff;
+    padding: 9px 16px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+    max-width: calc(100vw - 32px); text-align: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s ease, transform .22s cubic-bezier(.22, 1, .36, 1);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div class="head-top">
-      <div>
-        <div class="eyebrow">WIFIRACK STUDIO · v4.2 · wifirack.local</div>
-        <h1>移动 Wi-Fi 定时唤醒工作站</h1>
-      </div>
-      <span class="mode-pill" id="modePill">本地仿真</span>
+<div class="shell">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btnBack" class="back-btn" style="display:none" aria-label="返回">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h1 id="hdrTitle" class="topbar-title">WifiRack</h1>
+      <span class="status-pill">
+        <i class="live-dot sim" id="liveDot"></i>
+        <span id="hdrMeta" class="num">仿真 · --:--</span>
+      </span>
     </div>
-    <div class="oled">
-      <div>
-        <div class="oled-time" id="oledTime">--:--:--</div>
-        <div class="oled-sub" id="oledSub">NEXT 08:00 · 5.10V · RTC OK</div>
-      </div>
-      <div class="oled-bars" id="oledBars"></div>
-    </div>
+    <button id="btnTopScan" class="icon-btn" title="刷新状态" aria-label="刷新">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+    </button>
   </header>
-
-  <div class="toolbar">
-    <button id="btnWakeAll" class="primary">一键全槽智能开机</button>
-    <button id="btnScan">扫描 SSID 闭环</button>
-  </div>
 
   <main id="main"></main>
 
-  <nav>
-    <button data-tab="slots" class="on">槽位状态</button>
-    <button data-tab="plan">定时开机</button>
-    <button data-tab="power">磁吸供电</button>
-    <button data-tab="sys">标定 / 系统</button>
+  <nav class="tabbar-wrap" id="tabbarWrap" aria-label="底部导航">
+    <div class="tabbar">
+      <button id="tabHome" class="tab-btn active" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+        <span>首页</span>
+      </button>
+      <button id="tabSched" class="tab-btn" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 14.5 14.5"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/></svg>
+        <span>定时</span>
+      </button>
+      <button id="tabMine" class="tab-btn" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+        <span>我的</span>
+      </button>
+    </div>
   </nav>
 </div>
+
+<div class="backdrop" id="sheetBackdrop">
+  <div class="sheet" id="sheetContent"></div>
+</div>
+<div class="toast" id="toast"></div>
 
 <script>
 const DAY = ["一","二","三","四","五","六","日"];
 let isLiveApi = false;
-let tab = "slots";
+let tab = "home";          // "home" | "sched" | "mine" | "debug"
+let debugSub = "rpc";      // "rpc" | "cal" | "hw" | "log"
 let focusSlot = 1;
+let selectedHomeSlot = 0;  // 0 = none, 1..6 = highlighted in 3D & dock
+let sheet = null;          // null | {type:"slot",id} | {type:"sched",index} | {type:"profile",index} | {type:"power"} | {type:"net"}
 let apiToken = localStorage.getItem("wifirack_token") || "wifirack-1234";
+let activeJobMsg = "";
+let testSsidInput = "";
+let profQuery = "";
+let toastTimer = null;
+let lastSelfTest = null;
+let hasDragged3D = false;
 
-// 默认本地高保真仿真状态 (连接 ESP32 时自动切换为真实 /api/status 数据)
+// 精炼内联 SVG（重点区分：Wi-Fi 可搜到 vs Wi-Fi 搜不到！）
+const ICO = {
+  wifiOn: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1.2" fill="currentColor" stroke="none"/></svg>`,
+  wifiOff: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22 8.82"/><path d="M1.42 9a15.9 15.9 0 0 1 4.7-2.88"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><circle cx="12" cy="20" r="1.1" fill="currentColor" stroke="none"/></svg>`,
+  empty: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="7" y1="12" x2="17" y2="12"/></svg>`,
+  alert: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+  power: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>`,
+  bolt: `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+  radar: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="12" x2="19" y2="5"/></svg>`,
+  plus: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+  close: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  shield: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+  globe: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/></svg>`,
+  cube: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`,
+  wrench: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`
+};
+
+// 默认仿真数据（连接 ESP32 后自动切换实机数据）
 let data = {
-  version: "4.2",
+  version: "4.3",
   time: new Date().toTimeString().slice(0, 8),
-  nextWake: "08:00",
-  rtcOk: true,
-  ina1Ok: true,
-  ina2Ok: true,
-  busVolts: 5.10,
-  maxConcurrent: 3,
-  onInsertMin: 30,
-  chargeCutoffPct: 90,
-  lowBattChargePct: 30,
+  nextWake: "07:55",
+  rtcOk: true, ina1Ok: true, ina2Ok: true, busy: false,
+  busVolts: 5.15, maxConcurrent: 6, onInsertMin: 30,
+  chargeCutoffPct: 90, lowBattChargePct: 30, autoDiscoverOnInsert: true,
   ip: "192.168.4.1",
+  profiles: [
+    { name: "阳江明阳", ssid: "HUAWEI-YJ01", hasPass: true },
+    { name: "阳西海上", ssid: "HUAWEI-YX02", hasPass: true },
+    { name: "韶关浈江", ssid: "HUAWEI-SG03", hasPass: true },
+    { name: "湛江徐闻", ssid: "HUAWEI-ZJ04", hasPass: true }
+  ],
+  visibleKnown: [{ ssid: "HUAWEI-YX02", rssi: -38 }, { ssid: "HUAWEI-SG03", rssi: -41 }],
   logs: [
-    "WifiRack v4.2 就绪：DS3231 RTC + INA3221 双板电流保护 + 非阻塞 HiLink 电量",
-    "提示：烧录 firmware/ 固件后将自动对接真实 ESP32 REST API"
+    "WifiRack v4.3 启动就绪 · 3D 数字孪生 + 动态认槽",
+    "槽 2 (阳西海上)、槽 3 (韶关浈江) 热点已在线可搜到"
   ],
   slots: [1,2,3,4,5,6].map(id => ({
     id,
-    name: "卡" + id,
-    ssid: id <= 4 ? "HUAWEI-0" + id : "",
+    name: id === 1 ? "阳江明阳" : id === 2 ? "阳西海上" : id === 3 ? "韶关浈江" : id === 4 ? "湛江徐闻" : "空槽",
+    ssid: id === 1 ? "HUAWEI-YJ01" : id === 2 ? "HUAWEI-YX02" : id === 3 ? "HUAWEI-SG03" : id === 4 ? "HUAWEI-ZJ04" : "",
+    ssidVerified: id <= 4,
+    manualBind: false,
     hasPass: id <= 4,
     present: id <= 4,
-    wifiOnline: id === 2,
-    rssi: id === 2 ? -42 : -127,
-    batteryPct: id === 2 ? 78 : -1,
-    chargeMa: id === 2 ? 920 : 0,
-    chargeStage: id === 2 ? "快充(<80%)" : "待机",
+    ukeyPresent: id <= 4,
+    wifiOnline: id === 2 || id === 3,
+    rssi: id === 2 ? -38 : id === 3 ? -41 : -127,
+    batteryPct: id === 2 ? 84 : id === 3 ? 76 : id === 1 ? 68 : id === 4 ? 52 : -1,
+    chargeMa: id === 2 ? 860 : 0,
+    chargeStage: id === 2 ? "快充" : "待机",
     charging: id === 2,
     pressing: false,
     fault: false,
-    lastEvent: id === 2 ? "Wi-Fi 在线" : (id <= 4 ? "磁吸在位(待唤醒)" : "空槽"),
-    restDeg: 10,
-    pressDeg: 106,
-    schedules: id <= 3 ? [{ en: true, days: 0b0011111, time: "08:00", action: "smart_wake" }] : []
+    lastEvent: (id === 2 || id === 3) ? "Wi-Fi 可搜到" : (id <= 4 ? "休眠待唤醒" : "空槽"),
+    restDeg: 10, pressDeg: 106,
+    schedules: [
+      { en: true, days: 0b0011111, time: "07:55", action: "smart_wake" },
+      { en: false, days: 0b0011111, time: "13:25", action: "smart_wake" }
+    ]
   }))
 };
 
-let batchState = { slots: [1,2,3,4,5,6], days: 0b0011111, time: "08:00", action: "smart_wake" };
+const simHiddenDevices = { 3: "HUAWEI-SG03", 4: "HUAWEI-ZJ04", 5: "HUAWEI-HZ05", 6: "HUAWEI-MZ06" };
 
+// 统一多条定时任务模型（聚合自各槽 schedules，提交到 /api/schedules）
+let scheduleRules = [
+  { id: "r1", en: true,  time: "07:55", days: 0b0011111, action: "smart_wake", slots: [1,2,3,4,5,6], label: "早间采集预唤醒" },
+  { id: "r2", en: false, time: "13:25", days: 0b0011111, action: "smart_wake", slots: [1,2,3,4,5,6], label: "午间补采唤醒" }
+];
+let schedSyncedFromServer = false;
+
+// 独立 UKey 在位视觉状态（仿真与设备管理可切换，实机默认随槽位在位或已绑档案联动）
+const ukeyState = [true, true, true, true, false, false];
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2500);
+}
 function logLocal(msg) {
   const ts = new Date().toTimeString().slice(0, 8);
   data.logs.unshift(`${ts}  ${msg}`);
-  data.logs = data.logs.slice(0, 24);
+  data.logs = data.logs.slice(0, 30);
+}
+function formatDays(mask) {
+  if (mask === 0b1111111) return "每天";
+  if (mask === 0b0011111) return "工作日";
+  if (mask === 0b1100000) return "周末";
+  if (!mask) return "不重复";
+  return "周" + DAY.filter((_, i) => (mask >> i) & 1).join("、");
+}
+function formatSlotsScope(slots) {
+  if (!slots || slots.length === 0 || slots.length === 6) return "全部在位槽";
+  return "槽 " + slots.join("、");
+}
+function estStrokeMm(r, p) {
+  return Math.max(0, (Math.abs(p - r) / 150) * 4.0 - 0.15).toFixed(2);
+}
+function shortLabel(s) {
+  if (!s.present) return "空槽";
+  const raw = (s.name || ("槽" + s.id)).trim();
+  return raw.length > 4 ? raw.slice(0, 4) : raw;
+}
+
+function hydrateScheduleRulesFromSlots() {
+  const map = new Map();
+  data.slots.forEach(s => {
+    (s.schedules || []).forEach(j => {
+      const key = `${j.en ? 1 : 0}|${j.time}|${j.days}|${j.action || "smart_wake"}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          id: "srv_" + map.size,
+          en: !!j.en,
+          time: j.time || "07:55",
+          days: j.days ?? 0b0011111,
+          action: j.action || "smart_wake",
+          slots: [],
+          label: ""
+        });
+      }
+      map.get(key).slots.push(s.id);
+    });
+  });
+  const arr = [...map.values()];
+  if (arr.length) scheduleRules = arr;
 }
 
 async function api(path, method = "GET", body = null) {
@@ -165,344 +929,1461 @@ async function refreshLive(silent = true) {
     if (st && st.slots) {
       data = st;
       isLiveApi = true;
-      document.getElementById("modePill").textContent = "ESP32 实机 v" + (st.version || "4.2");
-      // 避免用户在输入框编辑时被打断重绘
-      const activeTag = document.activeElement ? document.activeElement.tagName : "";
-      if (!silent || !["INPUT", "SELECT", "TEXTAREA"].includes(activeTag)) render();
-      else updateOled();
+      data.slots.forEach((s, i) => {
+        if (typeof s.ukeyPresent === "boolean") ukeyState[i] = s.ukeyPresent;
+        else ukeyState[i] = !!(s.present || s.ssid);
+      });
+      if (!schedSyncedFromServer) {
+        hydrateScheduleRulesFromSlots();
+        schedSyncedFromServer = true;
+      }
+      const tag = document.activeElement ? document.activeElement.tagName : "";
+      const editing = ["INPUT", "SELECT", "TEXTAREA"].includes(tag);
+      if (!silent || (!editing && !sheet)) render();
+      else {
+        updateHeader();
+        if (sheet && sheet.type === "slot" && !editing) renderSheet();
+      }
     }
   } catch (_) {}
 }
 
-function slotLed(s) {
-  if (!s.present) return "";
-  if (s.fault) return "bad";
-  if (s.pressing) return "press";
-  if (s.wifiOnline) return "on";
-  if (s.charging) return "chg";
-  return "";
-}
-
-function updateOled() {
+function updateHeader() {
   if (!isLiveApi) data.time = new Date().toTimeString().slice(0, 8);
-  const chgN = data.slots.filter(s => s.charging).length;
-  if (!isLiveApi) data.busVolts = +(5.12 - chgN * 0.06).toFixed(2);
-  document.getElementById("oledTime").textContent = data.time;
-  document.getElementById("oledSub").textContent = `NEXT ${data.nextWake} · ${Number(data.busVolts).toFixed(2)}V · RTC ${data.rtcOk ? "OK" : "NO"}`;
-  document.getElementById("oledBars").innerHTML = data.slots.map(s => {
-    const cls = s.fault ? "bad" : (s.wifiOnline ? "on" : (s.charging ? "chg" : ""));
-    return `<div class="oled-bar ${cls}"><i></i><span>${s.id}</span></div>`;
-  }).join("");
+  const dot = document.getElementById("liveDot");
+  dot.className = "live-dot" + (isLiveApi ? "" : " sim") + (data.busy ? " busy" : "");
+  const titles = { home: "WifiRack", sched: "定时任务", mine: "我的与设置", debug: "工程测试调试" };
+  document.getElementById("hdrTitle").textContent = titles[tab] || "WifiRack";
+  document.getElementById("btnBack").style.display = tab === "debug" ? "inline-flex" : "none";
+  document.getElementById("tabbarWrap").classList.toggle("hidden", tab === "debug");
+
+  const shortT = (data.time || "--:--").slice(0, 5);
+  document.getElementById("hdrMeta").textContent =
+    (isLiveApi ? `实机 v${data.version || "4.3"}` : "仿真") + ` · ${shortT}` + (data.busy ? " · 忙碌" : "");
+
+  document.getElementById("tabHome").classList.toggle("active", tab === "home");
+  document.getElementById("tabSched").classList.toggle("active", tab === "sched");
+  document.getElementById("tabMine").classList.toggle("active", tab === "mine");
 }
 
-async function doSmartWake(id) {
-  if (isLiveApi) { data = await api(`/api/slot/${id}/smart-wake`, "POST"); return render(); }
-  const s = data.slots[id - 1];
-  if (!s.present) { s.fault = true; s.lastEvent = "空槽跳过"; logLocal(`${s.name} 空槽，跳过唤醒`); return render(); }
-  if (s.wifiOnline) { s.lastEvent = "已在线(跳过)"; logLocal(`${s.name} (${s.ssid}) 已在线，闭环跳过按压防误关机`); return render(); }
-  s.pressing = true; s.fault = false; s.lastEvent = "闭环：短按唤醒中...";
-  logLocal(`${s.name} 预扫离线 -> 渐进凸轮顶针短按`);
-  render();
-  setTimeout(() => {
-    s.pressing = false;
-    s.wifiOnline = true;
-    s.rssi = -38 - Math.floor(Math.random() * 14);
-    s.lastEvent = "闭环唤醒成功";
-    logLocal(`${s.name} 复扫确认 ${s.ssid || "热点"} 已上线 (${s.rssi} dBm)`);
+/* ======================== 零外链轻量 3D 硬件实时数字孪生引擎 ======================== */
+const rack3D = {
+  az: -0.52, el: 0.44,
+  targetAz: -0.52, targetEl: 0.44,
+  preset: "iso",
+  velAz: 0, velEl: 0,
+  dragging: false, moved: false,
+  lastX: 0, lastY: 0, downX: 0, downY: 0,
+  wifiLift: [0, 0, 0, 0, 0, 0],   // 0=完全插入, 1=向上抽出消失
+  ukeyLift: [0, 0, 0, 0, 0, 0],
+  slotHitBoxes: [],               // 帧内保存每个槽位的屏幕包围盒用于点击拾取
+  rafId: 0,
+  t: 0,
+
+  init() {
+    data.slots.forEach((s, i) => {
+      this.wifiLift[i] = s.present ? 0 : 1;
+      this.ukeyLift[i] = ukeyState[i] ? 0 : 1;
+    });
+  },
+
+  setPreset(mode) {
+    this.preset = mode;
+    if (mode === "iso")   { this.targetAz = -0.52; this.targetEl = 0.44; }
+    if (mode === "front") { this.targetAz = 0.0;   this.targetEl = 0.24; }
+    if (mode === "top")   { this.targetAz = -0.14; this.targetEl = 1.06; }
+    this.velAz = 0; this.velEl = 0;
+  },
+
+  bindCanvas(canvas) {
+    if (!canvas || canvas._bound3d) return;
+    canvas._bound3d = true;
+    const onDown = (x, y) => {
+      this.dragging = true; this.moved = false;
+      this.lastX = x; this.lastY = y; this.downX = x; this.downY = y;
+      this.velAz = 0; this.velEl = 0;
+    };
+    const onMove = (x, y) => {
+      if (!this.dragging) return;
+      const dx = x - this.lastX, dy = y - this.lastY;
+      this.lastX = x; this.lastY = y;
+      if (Math.hypot(x - this.downX, y - this.downY) > 5) {
+        this.moved = true;
+        if (!hasDragged3D) {
+          hasDragged3D = true;
+          const h = document.getElementById("dragHint");
+          if (h) h.classList.add("faded");
+        }
+      }
+      this.az += dx * 0.0095;
+      this.el = Math.max(0.12, Math.min(1.22, this.el + dy * 0.0085));
+      this.targetAz = this.az; this.targetEl = this.el;
+      this.velAz = dx * 0.004; this.velEl = dy * 0.003;
+      this.preset = "";
+      document.querySelectorAll(".cam-pills button").forEach(b => b.classList.remove("on"));
+    };
+    const onUp = (x, y) => {
+      if (!this.dragging) return;
+      this.dragging = false;
+      if (!this.moved) {
+        const rect = canvas.getBoundingClientRect();
+        const px = x - rect.left, py = y - rect.top;
+        let hitSlot = 0;
+        for (let k = this.slotHitBoxes.length - 1; k >= 0; k--) {
+          const b = this.slotHitBoxes[k];
+          if (px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1) { hitSlot = b.slot; break; }
+        }
+        if (hitSlot) {
+          selectedHomeSlot = hitSlot;
+          document.querySelectorAll(".slot-col").forEach(el =>
+            el.classList.toggle("focused", Number(el.dataset.slotCard) === hitSlot)
+          );
+          openSheet({ type: "slot", id: hitSlot });
+        }
+      }
+    };
+
+    canvas.addEventListener("pointerdown", e => {
+      canvas.setPointerCapture(e.pointerId);
+      onDown(e.clientX, e.clientY);
+    });
+    canvas.addEventListener("pointermove", e => onMove(e.clientX, e.clientY));
+    canvas.addEventListener("pointerup", e => onUp(e.clientX, e.clientY));
+    canvas.addEventListener("pointercancel", () => { this.dragging = false; });
+    canvas.addEventListener("dblclick", () => this.setPreset("iso"));
+  },
+
+  start() {
+    if (this.rafId) return;
+    const loop = (ts) => {
+      this.t = ts * 0.001;
+      const canvas = document.getElementById("rack3d");
+      if (canvas && tab === "home") {
+        this.bindCanvas(canvas);
+        this.stepPhysics();
+        this.draw(canvas);
+      }
+      this.rafId = requestAnimationFrame(loop);
+    };
+    this.rafId = requestAnimationFrame(loop);
+  },
+
+  stepPhysics() {
+    if (!this.dragging) {
+      if (Math.abs(this.velAz) > 0.0004 || Math.abs(this.velEl) > 0.0004) {
+        this.az += this.velAz;
+        this.el = Math.max(0.12, Math.min(1.22, this.el + this.velEl));
+        this.targetAz = this.az; this.targetEl = this.el;
+        this.velAz *= 0.90; this.velEl *= 0.90;
+      } else {
+        this.az += (this.targetAz - this.az) * 0.14;
+        this.el += (this.targetEl - this.el) * 0.14;
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      const tw = data.slots[i].present ? 0 : 1;
+      const tu = ukeyState[i] ? 0 : 1;
+      this.wifiLift[i] += (tw - this.wifiLift[i]) * 0.16;
+      this.ukeyLift[i] += (tu - this.ukeyLift[i]) * 0.16;
+    }
+  },
+
+  draw(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const w = canvas.clientWidth || 360, h = canvas.clientHeight || 228;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    // 将实物 252 × 134 × 118 mm 居中到原点：X[-126..126], Y[-67..67](前负后正), Z[-52..72]
+    const cx0 = 126, cy0 = 41, cz0 = 56;
+    const ca = Math.cos(this.az), sa = Math.sin(this.az);
+    const ce = Math.cos(this.el), se = Math.sin(this.el);
+    const fov = 560, dist = 585;
+    const scale = Math.min(w / 370, h / 228);
+    const ox = w * 0.50, oy = h * 0.58;
+
+    const proj = (x, y, z) => {
+      const px = x - cx0, py = y - cy0, pz = z - cz0;
+      // 绕 Z 轴水平旋转 az，再绕 X 轴俯仰 el（+X 右，-Y 朝前，+Z 朝上）
+      const x1 = px * ca - py * sa;
+      const y1 = px * sa + py * ca;
+      const y2 = y1 * ce - pz * se;
+      const z2 = y1 * se + pz * ce;
+      const d = dist + y2;
+      const k = (fov * scale) / Math.max(80, d);
+      return { sx: ox + x1 * k, sy: oy - z2 * k, depth: d };
+    };
+
+    // 柔和桌面落地投影
+    const sPts = [proj(4, -26, -24), proj(248, -26, -24), proj(248, 108, -24), proj(4, 108, -24)];
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(sPts[0].sx, sPts[0].sy + 4);
+    for (let i = 1; i < 4; i++) ctx.lineTo(sPts[i].sx, sPts[i].sy + 4);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(15, 23, 42, 0.11)";
+    ctx.filter = "blur(10px)";
+    ctx.fill();
+    ctx.restore();
+
+    const light = { x: -0.45, y: -0.58, z: 0.68 };
+    const faces = [];
+    const hitAccumulator = new Map();
+    const recordHit = (slot, pts) => {
+      let b = hitAccumulator.get(slot);
+      if (!b) { b = { slot, x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }; hitAccumulator.set(slot, b); }
+      for (const p of pts) {
+        if (p.sx < b.x0) b.x0 = p.sx; if (p.sx > b.x1) b.x1 = p.sx;
+        if (p.sy < b.y0) b.y0 = p.sy; if (p.sy > b.y1) b.y1 = p.sy;
+      }
+    };
+
+    const shadeRgb = (rgb, n) => {
+      const ndotl = Math.max(0, n[0] * light.x + n[1] * light.y + n[2] * light.z);
+      const factor = 0.58 + 0.48 * ndotl;
+      const r = Math.min(255, Math.round(rgb[0] * factor));
+      const g = Math.min(255, Math.round(rgb[1] * factor));
+      const b = Math.min(255, Math.round(rgb[2] * factor));
+      return `rgb(${r},${g},${b})`;
+    };
+
+    const addBox = (x0, x1, y0, y1, z0, z1, rgb, opts = {}) => {
+      const v = [
+        proj(x0, y0, z0), proj(x1, y0, z0), proj(x1, y1, z0), proj(x0, y1, z0),
+        proj(x0, y0, z1), proj(x1, y0, z1), proj(x1, y1, z1), proj(x0, y1, z1)
+      ];
+      if (opts.slot) recordHit(opts.slot, v);
+      const quads = [
+        { i: [4,5,6,7], n: [0,0,1]  }, // top +Z
+        { i: [0,3,2,1], n: [0,0,-1] }, // bot -Z
+        { i: [0,1,5,4], n: [0,-1,0] }, // front -Y
+        { i: [2,3,7,6], n: [0,1,0]  }, // back +Y
+        { i: [3,0,4,7], n: [-1,0,0] }, // left -X
+        { i: [1,2,6,5], n: [1,0,0]  }  // right +X
+      ];
+      const alpha = opts.alpha ?? 1;
+      for (const q of quads) {
+        const pts = q.i.map(idx => v[idx]);
+        // 屏幕 2D 叉积剔除背面（右手系在屏幕 Y 向下时 < 0 为朝向镜头）
+        const ax = pts[1].sx - pts[0].sx, ay = pts[1].sy - pts[0].sy;
+        const bx = pts[2].sx - pts[0].sx, by = pts[2].sy - pts[0].sy;
+        if (ax * by - ay * bx >= 0) continue;
+        const avgD = (pts[0].depth + pts[1].depth + pts[2].depth + pts[3].depth) * 0.25 + (opts.bias || 0);
+        faces.push({
+          pts,
+          depth: avgD,
+          fill: opts.flat ? opts.flat : shadeRgb(rgb, q.n),
+          stroke: opts.stroke || "rgba(15,23,42,0.08)",
+          alpha,
+          emissive: opts.emissive || null
+        });
+      }
+    };
+
+    // 1. 底部炭灰风室底座 + 4 颗 TPU 脚垫
+    addBox(0, 252, -26, 108, -18, 0, [42, 50, 58], { stroke: "rgba(0,0,0,0.22)" });
+    for (const [fx, fy] of [[18,-10],[234,-10],[18,92],[234,92]]) {
+      addBox(fx - 7, fx + 7, fy - 7, fy + 7, -25, -18, [26, 32, 38]);
+    }
+
+    // 2. 左侧深炭灰电控仓 (X=0..46, Z=0..92.5) + 顶面发光 OLED + 橙色按钮 + 磁吸滑盖
+    addBox(0, 45.8, -26, 108, 0, 92.5, [44, 53, 62], { stroke: "rgba(255,255,255,0.06)" });
+    // OLED 顶面屏（发光青蓝小屏）
+    addBox(12, 36, -6, 22, 92.5, 93.1, [12, 24, 34], { flat: "#0c1b29", stroke: "#38bdf8", bias: -1.5 });
+    addBox(15, 33, -2, 18, 93.1, 93.3, [56, 189, 248], { flat: "rgba(56,189,248,0.88)", stroke: "none", bias: -2.0 });
+    // 顶面橙色按钮
+    addBox(17, 25, 29.5, 37.5, 92.5, 95.8, [234, 118, 36], { stroke: "rgba(0,0,0,0.18)", bias: -1 });
+    // 1B 磁吸头推拉滑盖微沉轮廓
+    addBox(8.5, 35.5, 42, 78, 91.6, 92.4, [62, 72, 82], { stroke: "rgba(255,255,255,0.12)", bias: -0.8 });
+
+    // 3. 右侧纯白 6 槽主体（拆成底板 + 前墙 + 后 UKey 平台 + 7 道槽壁，保证零遮挡错误）
+    const W_COL = [242, 245, 249];
+    const CAV_COL = [206, 214, 224];
+    addBox(46.4, 252, -26, 0, 0, 92.5, W_COL);            // 前 L 型盖板墙
+    addBox(46.4, 252, 60, 108, 0, 92.5, W_COL);           // 后舱 + 顶面 UKey 平台
+    addBox(46.4, 252, 0, 60, 0, 12, CAV_COL);             // 槽底托盘
+
+    // 7 道纯白隔墙 (槽心 63.5, 96.5, 129.5, 162.5, 195.5, 228.5, 槽宽 20)
+    const walls = [
+      [46.4, 53.5], [73.5, 86.5], [106.5, 119.5], [139.5, 152.5],
+      [172.5, 185.5], [205.5, 218.5], [238.5, 252.0]
+    ];
+    for (const [wx0, wx1] of walls) {
+      addBox(wx0, wx1, 0, 60, 12, 92.5, W_COL);
+    }
+
+    // 4. 6 个槽位的实时动态设备：华为随行 WiFi + 后排 UKey + 前缘 WS2812B 指示灯
+    const glowSpots = [];
+    for (let i = 0; i < 6; i++) {
+      const s = data.slots[i];
+      const cx = 63.5 + i * 33;
+      const isFocused = selectedHomeSlot === s.id;
+
+      // 空槽深色槽底（让空槽从上方看下去有清晰凹陷感）
+      addBox(cx - 9.2, cx + 9.2, 2, 58, 12, 13.5, [155, 166, 180], { slot: s.id, stroke: "none" });
+      // 顶面 UKey USB-A 精雕暗槽口
+      addBox(cx - 3.2, cx + 3.2, 77.5, 91.5, 92.5, 92.8, [70, 82, 96], { flat: "#3b4754", stroke: "none", bias: -0.6, slot: s.id });
+
+      // 华为随行 WiFi 3 Pro（随 present 丝滑上下动画，waking 时轻微脉冲）
+      const wl = this.wifiLift[i];
+      if (wl < 0.96) {
+        const bounce = s.pressing ? Math.sin(this.t * 14) * 2.2 : 0;
+        const zOff = wl * 54 + bounce;
+        const alpha = Math.max(0, 1 - wl * 1.15);
+        const bodyCol = s.fault ? [175, 52, 52]
+                      : s.pressing ? [35, 115, 178]
+                      : s.wifiOnline ? [42, 72, 98]
+                      : [58, 70, 84];
+        addBox(cx - 8.6, cx + 8.6, 1.5, 58.2, 12.5 + zOff, 103.5 + zOff, bodyCol, {
+          alpha, slot: s.id, stroke: isFocused ? "#0f6cbd" : "rgba(255,255,255,0.16)"
+        });
+        // 机身正面黑灯条 + 顶部信号微灯
+        addBox(cx - 8.9, cx - 8.4, 18, 42, 34 + zOff, 101 + zOff, [20, 24, 28], { alpha, flat: "#14181c", stroke: "none", bias: -0.5 });
+        if (s.wifiOnline && alpha > 0.5) {
+          addBox(cx - 2.4, cx + 2.4, 24, 36, 103.5 + zOff, 104.3 + zOff, [16, 185, 129], {
+            alpha, flat: "#10b981", stroke: "none", bias: -1.5
+          });
+          glowSpots.push({ p: proj(cx, 30, 109 + zOff), kind: "wifiWave", phase: i * 0.9 });
+        }
+        if (s.charging && alpha > 0.5) {
+          glowSpots.push({ p: proj(cx, -1, 56 + zOff), kind: "charge", phase: i });
+        }
+      }
+
+      // 后排配对 USB-A UKey（随 ukeyPresent 丝滑插拔动画！）
+      const ul = this.ukeyLift[i];
+      if (ul < 0.96) {
+        const uz = ul * 44;
+        const uAlpha = Math.max(0, 1 - ul * 1.15);
+        addBox(cx - 4.4, cx + 4.4, 75.5, 93.5, 92.6 + uz, 134 + uz, [34, 44, 56], {
+          alpha: uAlpha, slot: s.id, stroke: "rgba(255,255,255,0.14)"
+        });
+        // UKey 侧面小绿确认键/指示灯
+        addBox(cx - 4.7, cx - 4.2, 82, 87, 111 + uz, 117 + uz, [16, 185, 129], {
+          alpha: uAlpha, flat: s.wifiOnline ? "#10b981" : "#64748b", stroke: "none", bias: -0.8
+        });
+      }
+
+      // 前缘 WS2812B 指示灯珠（对应实物前盖顶沿 6 颗灯）
+      const ledColor = !s.present ? "#cbd5e1"
+                     : s.fault ? "#ef4444"
+                     : s.pressing ? "#0ea5e9"
+                     : s.wifiOnline ? "#10b981"
+                     : s.charging ? "#f59e0b"
+                     : "#94a3b8";
+      addBox(cx - 4.2, cx + 4.2, -16.5, -10.5, 92.5, 93.4, [255,255,255], {
+        flat: ledColor, stroke: "none", bias: -2.2, slot: s.id
+      });
+      if (s.present && (s.wifiOnline || s.pressing || s.charging || s.fault)) {
+        glowSpots.push({ p: proj(cx, -13.5, 94.5), kind: "led", color: ledColor, pulse: s.pressing || s.charging });
+      }
+    }
+
+    // 画家算法：按视角深度从远到近绘制
+    faces.sort((a, b) => b.depth - a.depth);
+    for (const f of faces) {
+      ctx.save();
+      if (f.alpha < 1) ctx.globalAlpha = f.alpha;
+      ctx.beginPath();
+      ctx.moveTo(f.pts[0].sx, f.pts[0].sy);
+      ctx.lineTo(f.pts[1].sx, f.pts[1].sy);
+      ctx.lineTo(f.pts[2].sx, f.pts[2].sy);
+      ctx.lineTo(f.pts[3].sx, f.pts[3].sy);
+      ctx.closePath();
+      ctx.fillStyle = f.fill;
+      ctx.fill();
+      if (f.stroke && f.stroke !== "none") {
+        ctx.strokeStyle = f.stroke;
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 叠加实时灯效光晕与 Wi-Fi 在线浮空信号弧动画
+    for (const g of glowSpots) {
+      const { sx, sy } = g.p;
+      if (g.kind === "led") {
+        const pulse = g.pulse ? (0.65 + 0.35 * Math.sin(this.t * 6)) : 0.85;
+        const r = 13 * scale * pulse;
+        const grd = ctx.createRadialGradient(sx, sy, 1, sx, sy, r);
+        grd.addColorStop(0, g.color);
+        grd.addColorStop(1, "rgba(16,185,129,0)");
+        ctx.save();
+        ctx.globalAlpha = 0.65 * pulse;
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (g.kind === "wifiWave") {
+        const ph = (this.t * 0.9 + g.phase) % 1;
+        ctx.save();
+        ctx.strokeStyle = `rgba(16, 185, 129, ${(1 - ph) * 0.85})`;
+        ctx.lineWidth = 1.6;
+        const rad = (5 + ph * 11) * scale;
+        ctx.beginPath();
+        ctx.arc(sx, sy - ph * 5, rad, -Math.PI * 0.78, -Math.PI * 0.22);
+        ctx.stroke();
+        ctx.restore();
+      } else if (g.kind === "charge") {
+        const pulse = 0.5 + 0.5 * Math.sin(this.t * 4.2 + g.phase);
+        const r = 9 * scale;
+        const grd = ctx.createRadialGradient(sx, sy, 0.5, sx, sy, r);
+        grd.addColorStop(0, "rgba(245, 158, 11, 0.9)");
+        grd.addColorStop(1, "rgba(245, 158, 11, 0)");
+        ctx.save();
+        ctx.globalAlpha = 0.55 + 0.35 * pulse;
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    this.slotHitBoxes = [...hitAccumulator.values()];
+  }
+};
+
+/* ======================== 硬件动作与 API 调用 ======================== */
+async function pollJob(jobId) {
+  for (let k = 0; k < 45; k++) {
+    await new Promise(r => setTimeout(r, 1000));
+    try {
+      const j = await api(`/api/job?id=${jobId}`);
+      activeJobMsg = `任务 #${j.jobId} · ${j.message || j.status}` + (j.slotId ? ` (槽 ${j.slotId})` : "");
+      await refreshLive(false);
+      if (j.done) {
+        showToast(j.online ? `Wi-Fi 可搜到：${j.targetName || j.targetSsid || "槽" + j.slotId}` : (j.message || j.status));
+        return j;
+      }
+    } catch (_) { break; }
+  }
+  return null;
+}
+
+async function doScan() {
+  const btn = document.getElementById("btnTopScan");
+  if (btn) btn.classList.add("spin");
+  try {
+    if (isLiveApi) {
+      data = await api("/api/scan", "POST");
+      showToast("已刷新 6 槽与 Wi-Fi 可搜状态");
+    } else {
+      await new Promise(r => setTimeout(r, 340));
+      logLocal("已刷新 6 槽与周边热点状态");
+      showToast("状态已刷新");
+    }
     render();
-  }, 900);
+  } catch (e) { showToast("刷新失败：" + e.message); }
+  finally { if (btn) btn.classList.remove("spin"); }
 }
 
-async function doPress(id, mode) {
-  if (isLiveApi) { data = await api(`/api/slot/${id}/press`, "POST", { mode }); return render(); }
+async function doWakeSlot(id) {
   const s = data.slots[id - 1];
-  if (!s.present) return;
-  s.pressing = true; s.lastEvent = mode === "long" ? "手动长按中..." : "手动短按中...";
+  if (!s || !s.present) return;
+  if (isLiveApi) {
+    try {
+      data = await api(`/api/slot/${id}/smart-wake`, "POST");
+      showToast(`已触发槽 ${id} 智能唤醒`);
+      render();
+      if (sheet) renderSheet();
+    } catch (e) { showToast("唤醒失败：" + e.message); }
+    return;
+  }
+  if (s.wifiOnline) {
+    s.lastEvent = "Wi-Fi 可搜到 (跳过防误关)";
+    showToast(`${s.name} 已唤醒，Wi-Fi 可搜到`);
+    return;
+  }
+  s.pressing = true; s.fault = false; s.lastEvent = "正在唤醒并确认热点...";
   render();
+  if (sheet) renderSheet();
   setTimeout(() => {
     s.pressing = false;
-    if (mode === "long") s.wifiOnline = !s.wifiOnline;
-    else s.wifiOnline = true;
-    s.lastEvent = mode === "long" ? (s.wifiOnline ? "长按开机" : "长按关机") : "短按完成";
-    logLocal(`${s.name} ${s.lastEvent}`);
+    if (!s.ssid && simHiddenDevices[id]) {
+      s.ssid = simHiddenDevices[id];
+      const prof = data.profiles.find(p => p.ssid === s.ssid);
+      if (prof) s.name = prof.name;
+    }
+    s.ssidVerified = !!s.ssid;
+    s.wifiOnline = true;
+    s.rssi = -36 - Math.floor(Math.random() * 14);
+    if (s.batteryPct < 0) s.batteryPct = 70 + Math.floor(Math.random() * 22);
+    s.lastEvent = "已唤醒 · Wi-Fi 可搜到";
+    logLocal(`槽 ${id} (${s.name}) 已唤醒，Wi-Fi 可搜到 (${s.rssi}dBm)`);
+    showToast(`${s.name} 已唤醒，Wi-Fi 可搜到`);
+    render();
+    if (sheet) renderSheet();
+  }, 750);
+}
+
+async function doWakeAll() {
+  if (isLiveApi) {
+    try {
+      data = await api("/api/wake-all", "POST");
+      showToast("已下发一键全部唤醒");
+      render();
+    } catch (e) { showToast("全槽唤醒失败：" + e.message); }
+    return;
+  }
+  const todo = data.slots.filter(s => s.present && !s.wifiOnline);
+  if (!todo.length) return showToast("全部在位设备的 Wi-Fi 均可搜到");
+  logLocal(`一键唤醒 ${todo.length} 台休眠设备...`);
+  showToast(`正在唤醒 ${todo.length} 台设备...`);
+  todo.forEach((s, idx) => setTimeout(() => doWakeSlot(s.id), idx * 260));
+}
+
+async function doDiscoverAll() {
+  if (isLiveApi) {
+    try {
+      const j = await api("/api/discover", "POST");
+      activeJobMsg = `全槽初始化认槽中 (#${j.jobId})...`;
+      showToast("开始初始化认槽...");
+      render();
+      if (j.jobId) await pollJob(j.jobId);
+    } catch (e) { showToast("初始化认槽失败：" + e.message); }
+    return;
+  }
+  activeJobMsg = "正在逐槽识别随身 Wi-Fi 并写入档案...";
+  render();
+  setTimeout(() => {
+    let foundCnt = 0;
+    data.slots.forEach(s => {
+      if (!s.present) return;
+      if (!s.ssid && simHiddenDevices[s.id]) s.ssid = simHiddenDevices[s.id];
+      if (s.ssid) {
+        let prof = data.profiles.find(p => p.ssid === s.ssid);
+        if (!prof) {
+          prof = { name: s.name !== "空槽" ? s.name : ("设备" + s.id), ssid: s.ssid, hasPass: false };
+          data.profiles.push(prof);
+        }
+        s.name = prof.name;
+        s.ssidVerified = true;
+        s.wifiOnline = true;
+        s.rssi = -36 - Math.floor(Math.random() * 14);
+        if (s.batteryPct < 0) s.batteryPct = 65 + Math.floor(Math.random() * 28);
+        s.lastEvent = "初始化认槽完成";
+        foundCnt++;
+      }
+    });
+    activeJobMsg = `初始化完成：已识别并保存 ${foundCnt} 台在位设备`;
+    logLocal(activeJobMsg);
+    showToast(`已识别 ${foundCnt} 台设备并保存`);
     render();
   }, 750);
 }
 
+async function doWakeBySsid(ssid) {
+  const target = (ssid || "").trim();
+  if (!target) return showToast("请输入 Wi-Fi SSID 或场站名");
+  if (isLiveApi) {
+    try {
+      const j = await api("/api/wake", "POST", { ssid: target, name: target, allowColdBoot: true });
+      activeJobMsg = `任务 #${j.jobId} 已提交，正在定位 ${target}...`;
+      render();
+      if (j.jobId) await pollJob(j.jobId);
+    } catch (e) { showToast("调用失败：" + e.message); }
+    return;
+  }
+  const prof = data.profiles.find(p => p.ssid === target || p.name === target);
+  const realSsid = prof ? prof.ssid : target;
+  activeJobMsg = `正在跨槽查找并唤醒 ${realSsid}...`;
+  render();
+  setTimeout(() => {
+    const found = data.slots.find(s => s.present && (s.ssid === realSsid || simHiddenDevices[s.id] === realSsid));
+    if (found) {
+      found.ssid = realSsid;
+      if (prof) found.name = prof.name;
+      found.ssidVerified = true; found.wifiOnline = true; found.rssi = -39;
+      activeJobMsg = `已上线：槽 ${found.id} (${found.name}) · ${realSsid} 可搜到`;
+      logLocal(activeJobMsg);
+      showToast(`槽 ${found.id} (${found.name}) Wi-Fi 已可搜到`);
+    } else {
+      activeJobMsg = `未找到：所有在位槽均未发现 ${realSsid}`;
+      logLocal(activeJobMsg);
+      showToast(`未发现 ${realSsid}`);
+    }
+    render();
+  }, 650);
+}
+
 async function doCharge(id) {
   const s = data.slots[id - 1];
-  if (isLiveApi) { data = await api(`/api/slot/${id}/charge`, "POST", { on: !s.charging, minutes: data.onInsertMin }); return render(); }
-  if (!s.present) return;
-  const active = data.slots.filter(x => x.charging).length;
-  if (!s.charging && active >= data.maxConcurrent) {
-    logLocal(`${s.name} 排队：并发供电已达上限 (${data.maxConcurrent})`);
-    return render();
+  if (!s || !s.present) return;
+  if (isLiveApi) {
+    try {
+      data = await api(`/api/slot/${id}/charge`, "POST", { on: !s.charging, minutes: data.onInsertMin });
+      showToast(s.charging ? `槽 ${id} 已停止充电` : `槽 ${id} 开启充电`);
+      render(); if (sheet) renderSheet();
+    } catch (e) { showToast("充电控制失败：" + e.message); }
+    return;
   }
   s.charging = !s.charging;
   s.chargeMa = s.charging ? 880 : 0;
-  s.chargeStage = s.charging ? "快充(<80%)" : "待机";
-  logLocal(`${s.name} ${s.charging ? "开启磁吸供电" : "停止供电"}`);
+  logLocal(`槽 ${id} (${s.name}) ${s.charging ? "开启充电" : "停止充电"}`);
+  showToast(s.charging ? `${s.name} 开始充电` : `${s.name} 已停止充电`);
+  render(); if (sheet) renderSheet();
+}
+
+async function doPress(id, mode) {
+  const s = data.slots[id - 1];
+  if (!s || !s.present) return;
+  if (isLiveApi) {
+    try {
+      data = await api(`/api/slot/${id}/press`, "POST", { mode });
+      showToast(`槽 ${id} ${mode === "long" ? "长按 3.2s" : "短按"} 完成`);
+      render();
+    } catch (e) { showToast("点动失败：" + e.message); }
+    return;
+  }
+  s.wifiOnline = mode === "long" ? !s.wifiOnline : true;
+  s.lastEvent = mode === "long" ? "手动长按" : "手动短按";
+  logLocal(`槽 ${id} ${s.lastEvent}`);
+  showToast(`槽 ${id} ${s.lastEvent}`);
   render();
 }
 
 async function doBattery(id) {
   const s = data.slots[id - 1];
-  if (isLiveApi) { data = await api(`/api/slot/${id}/battery`, "POST", {}); return render(); }
-  if (!s.present) return;
-  s.batteryPct = 35 + Math.floor(Math.random() * 55);
-  s.lastEvent = `HiLink 电量 ${s.batteryPct}%`;
-  logLocal(`${s.name} 读取 HiLink 精确电量: ${s.batteryPct}%`);
+  if (!s || !s.present) return;
+  if (isLiveApi) {
+    try {
+      data = await api(`/api/slot/${id}/battery`, "POST", {});
+      showToast(`已请求槽 ${id} HiLink 电量`);
+      render(); if (sheet) renderSheet();
+    } catch (e) { showToast("读电量失败：" + e.message); }
+    return;
+  }
+  s.batteryPct = 42 + Math.floor(Math.random() * 52);
+  logLocal(`槽 ${id} HiLink 电量 ${s.batteryPct}%`);
+  showToast(`${s.name} 当前电量 ${s.batteryPct}%`);
+  render(); if (sheet) renderSheet();
+}
+
+async function persistSchedules(toastMsg = "定时计划已保存") {
+  const payload = {
+    schedules: scheduleRules.map(r => ({
+      en: !!r.en, time: r.time, days: r.days, action: r.action || "smart_wake", slots: r.slots || [1,2,3,4,5,6]
+    }))
+  };
+  if (isLiveApi) {
+    try {
+      data = await api("/api/schedules", "POST", payload);
+      hydrateScheduleRulesFromSlots();
+      if (toastMsg) showToast(toastMsg);
+      render();
+    } catch (e) { showToast("定时保存失败：" + e.message); }
+    return;
+  }
+  const active = scheduleRules.filter(r => r.en).sort((a, b) => a.time.localeCompare(b.time));
+  data.nextWake = active.length ? active[0].time : "--:--";
+  logLocal(toastMsg || "定时计划已更新");
+  if (toastMsg) showToast(toastMsg);
   render();
 }
 
-function renderSlots() {
-  return data.slots.map(s => {
-    const statusTag = !s.present
-      ? `<span class="tag">空槽</span>`
-      : (s.wifiOnline ? `<span class="tag ok">在线 ${s.rssi}dBm</span>` : `<span class="tag warn">休眠 / 关机</span>`);
-    const battTxt = (typeof s.batteryPct === "number" && s.batteryPct >= 0) ? ` · 电量 <b>${s.batteryPct}%</b>` : "";
-    const curTxt = s.charging ? ` · <b>${s.chargeMa || 0}mA</b> (${s.chargeStage || "充电中"})` : "";
-    return `<article class="card">
-      <div class="card-hd">
-        <div class="slot-title"><i class="led ${slotLed(s)}"></i>${s.name} · 槽 ${s.id}</div>
-        ${statusTag}
-      </div>
-      <div class="sub">SSID: <b>${s.ssid || "未绑定"}</b>${battTxt}${curTxt} · ${s.lastEvent}</div>
-      <div class="row">
-        <button class="primary" data-wake="${s.id}" ${s.present ? "" : "disabled"}>智能闭环开机</button>
-        <button data-press="short:${s.id}" ${s.present ? "" : "disabled"}>短按</button>
-        <button data-press="long:${s.id}" ${s.present ? "" : "disabled"}>长按</button>
-        <button data-chg="${s.id}" ${s.present ? "" : "disabled"}>${s.charging ? "停充" : "充电"}</button>
-        <button data-batt="${s.id}" ${s.present ? "" : "disabled"}>测电量</button>
-        ${!isLiveApi ? `<button data-ins="${s.id}">${s.present ? "模拟拔出" : "模拟落座"}</button>` : ""}
-      </div>
-    </article>`;
-  }).join("");
-}
-
-function renderPlan() {
-  const s = data.slots[focusSlot - 1];
-  return `
-  <section class="card">
-    <div class="card-hd"><b>一键批量定时开机</b><span class="tag ok">DS3231 RTC 离线可用</span></div>
-    <div class="sub">同时为多个槽位下发定时唤醒计划，默认启用“扫 SSID 闭环”防误关机。</div>
-    <label>生效槽位</label>
-    <div class="days">${[1,2,3,4,5,6].map(id => `<button type="button" data-bslot="${id}" class="${batchState.slots.includes(id) ? "on" : ""}">槽${id}</button>`).join("")}</div>
-    <label>重复周期</label>
-    <div class="days">${DAY.map((d, i) => `<button type="button" data-bday="${i}" class="${(batchState.days >> i) & 1 ? "on" : ""}">${d}</button>`).join("")}</div>
-    <label>开机时间</label>
-    <input id="bTime" type="time" value="${batchState.time}">
-    <label>执行策略</label>
-    <select id="bAct">
-      <option value="smart_wake" ${batchState.action==="smart_wake"?"selected":""}>智能闭环开机 (推荐：先扫 SSID，离线才短按/长按)</option>
-      <option value="wake_short" ${batchState.action==="wake_short"?"selected":""}>仅短按唤醒</option>
-      <option value="power_on_long" ${batchState.action==="power_on_long"?"selected":""}>仅长按 3.2s</option>
-    </select>
-    <div class="row"><button id="applyBatch" class="dark" style="width:100%">批量下发到选中槽位</button></div>
-  </section>
-
-  <section class="card">
-    <b>单槽 SSID 与 HiLink 密码绑定</b>
-    <label>选择槽位</label>
-    <select id="selSlot">${data.slots.map(x => `<option value="${x.id}" ${x.id===focusSlot?"selected":""}>${x.name} (槽 ${x.id})</option>`).join("")}</select>
-    <label>目标随身 Wi-Fi SSID (用于闭环判定)</label>
-    <input id="slotSsid" type="text" value="${s.ssid}" placeholder="例如 HUAWEI-01">
-    <label>目标随身 Wi-Fi 密码 (用于连接读取 HiLink 电量，${s.hasPass ? "已保存，留空不修改" : "未设置"})</label>
-    <input id="slotPass" type="password" value="" placeholder="输入该台随身 Wi-Fi 的连接密码">
-    <div class="sub">当前计划：${s.schedules.length ? s.schedules.map(j => `${j.time} (${j.action})`).join(" / ") : "无"}</div>
-    <div class="row"><button id="saveSsid" class="primary">保存该槽位 SSID 与密码</button></div>
-  </section>`;
-}
-
-function renderPower() {
-  const chgN = data.slots.filter(s => s.charging).length;
-  return `<section class="card">
-    <div class="card-hd"><b>5V 母线与 INA3221 充电保护</b><span class="tag ${data.busVolts < 4.75 ? "bad" : "ok"}">${Number(data.busVolts).toFixed(2)} V</span></div>
-    <div class="sub">当前并发充电：<b>${chgN} / ${data.maxConcurrent}</b> 槽 · INA3221: #1=${data.ina1Ok ? "OK" : "未接"} / #2=${data.ina2Ok ? "OK" : "未接"}。母线低于 4.75V 自动卸载最后一路，充饱电流 &lt;60mA 持续 5 秒自动断电防鼓包！</div>
-    <label>最大同时充电槽数 (5V/10A 推荐 3 槽)</label>
-    <input id="cfgMaxChg" type="number" min="1" max="6" value="${data.maxConcurrent}">
-    <label>磁吸落座自动补电时长 (分钟，0 为关闭)</label>
-    <input id="cfgInsMin" type="number" min="0" max="180" value="${data.onInsertMin}">
-    <label>HiLink 浅充防鼓包截止电量 (%)</label>
-    <input id="cfgCutoffPct" type="number" min="60" max="100" value="${data.chargeCutoffPct ?? 90}">
-    <label>HiLink 低电量自动补电阈值 (%)</label>
-    <input id="cfgLowBattPct" type="number" min="5" max="70" value="${data.lowBattChargePct ?? 30}">
-    <div class="row"><button id="btnSavePower" class="primary" style="width:100%">保存电源保护设置到设备</button></div>
-  </section>`;
-}
-
-function estStrokeMm(restDeg, pressDeg) {
-  const delta = Math.abs(pressDeg - restDeg);
-  return Math.max(0, (delta / 150) * 4.0 - 0.15).toFixed(2);
-}
-
-function renderSys() {
-  const s = data.slots[focusSlot - 1];
-  return `<section class="card">
-    <b>渐进凸轮按压力度与双向标定</b>
-    <div class="sub">阿基米德螺线凸轮每变化 5° ≈ 0.13mm 压深；滑块已支持 0°–180° 全量程，如遇转向相反批次 MG90S 可设待机角度 &gt; 按下角度！</div>
-    <label>标定槽位</label>
-    <select id="selSlot">${data.slots.map(x => `<option value="${x.id}" ${x.id===focusSlot?"selected":""}>${x.name} (槽 ${x.id})</option>`).join("")}</select>
-    <label>缩回待机角度 (零压归位)：<b id="vRest">${s.restDeg}°</b></label>
-    <input id="calRest" type="range" min="0" max="180" step="1" value="${s.restDeg}">
-    <label>按下力度/角度 (预估推程)：<b id="vPress">${s.pressDeg}° (约 ${estStrokeMm(s.restDeg, s.pressDeg)} mm)</b></label>
-    <input id="calPress" type="range" min="0" max="180" step="1" value="${s.pressDeg}">
-    <div class="row">
-      <button id="btnCalTest" class="primary">保存并测试按压</button>
-    </div>
-  </section>
-  <section class="card">
-    <b>装机硬件自检 & 局域网 Wi-Fi 配网</b>
-    <div class="sub">装机首次通电后点「一键硬件自检」，自动检测 PCA9685 / DS3231 / OLED / INA3221 #1 & #2 / 5V 母线与 6 颗灯珠。</div>
-    <div class="row"><button id="btnSelfTest" class="dark" style="width:100%">一键硬件自检 (5 路 I2C + 5V + 灯珠)</button></div>
-    <label>局域网路由器 Wi-Fi 名称 (配网后自动 NTP 校时)</label>
-    <input id="wifiSsid" type="text" placeholder="输入家里或办公室 Wi-Fi SSID">
-    <label>Wi-Fi 密码</label>
-    <input id="wifiPass" type="password" placeholder="输入 Wi-Fi 密码">
-    <div class="row"><button id="btnSaveWifi" class="primary">保存 Wi-Fi 并重连校时</button></div>
-  </section>
-  <section class="card">
-    <b>访问口令 & 系统日志</b>
-    <label>API Bearer Token</label>
-    <input id="cfgToken" type="text" value="${apiToken}">
-    ${!isLiveApi ? `<div class="row" style="margin-bottom:10px;"><a href="index.html" style="color:var(--accent);font-size:12px;">打开 v4.2 3D 观察台 ↗</a></div>` : ""}
-    <div class="log">${data.logs.map(l => `<div>${l}</div>`).join("")}</div>
-  </section>`;
-}
-
-function render() {
-  updateOled();
-  const main = document.getElementById("main");
-  main.innerHTML = ({ slots: renderSlots, plan: renderPlan, power: renderPower, sys: renderSys })[tab]();
-  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
-
-  main.querySelectorAll("[data-wake]").forEach(b => b.onclick = () => doSmartWake(Number(b.dataset.wake)));
-  main.querySelectorAll("[data-press]").forEach(b => b.onclick = () => {
-    const [m, id] = b.dataset.press.split(":"); doPress(Number(id), m);
-  });
-  main.querySelectorAll("[data-chg]").forEach(b => b.onclick = () => doCharge(Number(b.dataset.chg)));
-  main.querySelectorAll("[data-batt]").forEach(b => b.onclick = () => doBattery(Number(b.dataset.batt)));
-  main.querySelectorAll("[data-ins]").forEach(b => b.onclick = () => {
-    const s = data.slots[Number(b.dataset.ins) - 1];
-    s.present = !s.present;
-    if (!s.present) { s.charging = false; s.wifiOnline = false; s.chargeMa = 0; s.lastEvent = "已拔出"; }
-    else { s.lastEvent = "磁吸落座"; logLocal(`${s.name} 磁吸落座`); }
-    render();
-  });
-
-  main.querySelectorAll("[data-bslot]").forEach(b => b.onclick = () => {
-    const id = Number(b.dataset.bslot);
-    batchState.slots = batchState.slots.includes(id) ? batchState.slots.filter(x => x !== id) : [...batchState.slots, id].sort();
-    render();
-  });
-  main.querySelectorAll("[data-bday]").forEach(b => b.onclick = () => {
-    batchState.days ^= (1 << Number(b.dataset.bday));
-    render();
-  });
-  const bTime = document.getElementById("bTime");
-  if (bTime) bTime.onchange = e => batchState.time = e.target.value;
-  const bAct = document.getElementById("bAct");
-  if (bAct) bAct.onchange = e => batchState.action = e.target.value;
-  const applyBatch = document.getElementById("applyBatch");
-  if (applyBatch) applyBatch.onclick = async () => {
-    if (isLiveApi) { data = await api("/api/batch-schedule", "POST", batchState); return render(); }
-    batchState.slots.forEach(id => {
-      data.slots[id - 1].schedules = [{ en: true, days: batchState.days, time: batchState.time, action: batchState.action }];
-    });
-    data.nextWake = batchState.time;
-    logLocal(`已批量下发定时计划 ${batchState.time} 至槽位 [${batchState.slots.join(",")}]`);
-    render();
-  };
-
-  const selSlot = document.getElementById("selSlot");
-  if (selSlot) selSlot.onchange = e => { focusSlot = Number(e.target.value); render(); };
-  const saveSsid = document.getElementById("saveSsid");
-  if (saveSsid) saveSsid.onclick = async () => {
-    const ssid = document.getElementById("slotSsid").value.trim();
-    const pass = document.getElementById("slotPass").value;
-    const payload = pass.length > 0 ? { ssid, wifiPass: pass } : { ssid };
-    if (isLiveApi) { data = await api(`/api/slot/${focusSlot}/config`, "POST", payload); return render(); }
-    data.slots[focusSlot - 1].ssid = ssid;
-    if (pass.length > 0) data.slots[focusSlot - 1].hasPass = true;
-    logLocal(`槽 ${focusSlot} 已绑定 SSID=${ssid || "空"}${pass.length > 0 ? " (含密码)" : ""}`);
-    render();
-  };
-
-  const btnSavePower = document.getElementById("btnSavePower");
-  if (btnSavePower) btnSavePower.onclick = async () => {
-    const payload = {
-      maxConcurrent: Number(document.getElementById("cfgMaxChg").value),
-      onInsertMin: Number(document.getElementById("cfgInsMin").value),
-      chargeCutoffPct: Number(document.getElementById("cfgCutoffPct").value),
-      lowBattChargePct: Number(document.getElementById("cfgLowBattPct").value),
-    };
-    if (isLiveApi) {
-      data = await api("/api/power-config", "POST", payload);
-      return render();
-    }
-    Object.assign(data, payload);
-    logLocal(`已保存电源保护设置: 并发=${payload.maxConcurrent} 落座充=${payload.onInsertMin}min 截止=${payload.chargeCutoffPct}%`);
-    render();
-  };
-
-  const calRest = document.getElementById("calRest");
-  const calPress = document.getElementById("calPress");
-  const syncCalLabels = () => {
-    const s = data.slots[focusSlot - 1];
-    document.getElementById("vRest").textContent = s.restDeg + "°";
-    document.getElementById("vPress").textContent = `${s.pressDeg}° (约 ${estStrokeMm(s.restDeg, s.pressDeg)} mm)`;
-  };
-  if (calRest) calRest.oninput = e => { data.slots[focusSlot - 1].restDeg = Number(e.target.value); syncCalLabels(); };
-  if (calPress) calPress.oninput = e => { data.slots[focusSlot - 1].pressDeg = Number(e.target.value); syncCalLabels(); };
-  const btnCalTest = document.getElementById("btnCalTest");
-  if (btnCalTest) btnCalTest.onclick = async () => {
-    const s = data.slots[focusSlot - 1];
-    if (isLiveApi) { data = await api(`/api/slot/${focusSlot}/calibrate`, "POST", { restDeg: s.restDeg, pressDeg: s.pressDeg, test: true }); return render(); }
-    logLocal(`槽 ${focusSlot} 标定已保存 (收起 ${s.restDeg}° / 按下 ${s.pressDeg}°) 并完成测试按压`);
-    render();
-  };
-  const cfgToken = document.getElementById("cfgToken");
-  if (cfgToken) cfgToken.onchange = e => { apiToken = e.target.value.trim(); localStorage.setItem("wifirack_token", apiToken); };
-  const btnSelfTest = document.getElementById("btnSelfTest");
-  if (btnSelfTest) btnSelfTest.onclick = async () => {
-    if (isLiveApi) {
-      const r = await api("/api/selftest", "POST");
-      alert(r.summary || "自检完成");
+async function persistProfiles(list, toastMsg = "设备档案已保存") {
+  if (isLiveApi) {
+    try {
+      await api("/api/sync-profiles", "POST", { profiles: list });
       await refreshLive(false);
-      return;
-    }
-    logLocal("自检(仿真): PCA9685=OK DS3231=OK OLED=OK INA1(0x41)=OK INA2(0x42)=OK 5V=5.10V");
-    render();
-  };
-  const btnSaveWifi = document.getElementById("btnSaveWifi");
-  if (btnSaveWifi) btnSaveWifi.onclick = async () => {
-    const ssid = document.getElementById("wifiSsid").value.trim();
-    const pass = document.getElementById("wifiPass").value;
-    if (!ssid) return alert("请先填写 Wi-Fi 名称");
-    if (isLiveApi) {
-      await api("/api/wifi", "POST", { ssid, pass });
-      return alert("已保存，设备正在重启连接 " + ssid + " 并自动同步 NTP 时间");
-    }
-    logLocal(`已保存局域网 Wi-Fi: ${ssid} (仿真模式)`);
-    render();
-  };
+      if (toastMsg) showToast(toastMsg);
+    } catch (e) { showToast("保存档案失败：" + e.message); }
+    return;
+  }
+  data.profiles = list.map(p => ({ name: p.name, ssid: p.ssid, hasPass: !!(p.wifiPass || p.hasPass) }));
+  data.slots.forEach(s => {
+    const m = data.profiles.find(p => p.ssid === s.ssid);
+    if (m) s.name = m.name;
+  });
+  logLocal(`${toastMsg}（共 ${data.profiles.length} 条）`);
+  if (toastMsg) showToast(toastMsg);
+  render();
 }
 
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
-document.getElementById("btnWakeAll").onclick = async () => {
-  if (isLiveApi) { data = await api("/api/wake-all", "POST"); return render(); }
-  logLocal("触发一键全槽智能闭环开机...");
-  data.slots.filter(s => s.present).forEach((s, i) => setTimeout(() => doSmartWake(s.id), i * 350));
-};
-document.getElementById("btnScan").onclick = async () => {
-  if (isLiveApi) { data = await api("/api/scan", "POST"); return render(); }
-  logLocal("ESP32 扫描周边 SSID 完成，已刷新全部槽位在线状态");
-  render();
-};
+/* ======================== Tab 1：首页（3D 实时视图 + 横排 6 槽 + 启用定时） ======================== */
+function renderHome() {
+  const presentSlots = data.slots.filter(s => s.present);
+  const onlineCount = presentSlots.filter(s => s.wifiOnline).length;
+  const enabledScheds = scheduleRules.filter(r => r.en);
 
+  const cols = data.slots.map(s => {
+    const cls = !s.present ? "empty" : s.fault ? "fault" : s.pressing ? "waking" : s.wifiOnline ? "online" : "standby";
+    const foc = selectedHomeSlot === s.id ? " focused" : "";
+    const wifiIco = !s.present ? ICO.empty : s.fault ? ICO.alert : (s.wifiOnline || s.pressing) ? ICO.wifiOn : ICO.wifiOff;
+    return `
+      <article class="slot-col ${cls}${foc}" data-slot-card="${s.id}">
+        <div class="sc-top num">
+          <span>0${s.id}</span>
+          ${s.present && s.charging ? `<span class="sc-chg">${ICO.bolt}</span>` : ""}
+        </div>
+        <div class="sc-wifi" title="${s.wifiOnline ? "Wi-Fi 可搜到" : (s.present ? "Wi-Fi 搜不到" : "空槽")}">${wifiIco}</div>
+        <div class="sc-name">${esc(shortLabel(s))}</div>
+        <button type="button" class="sc-btn" data-slot-wake="${s.id}" aria-label="唤醒槽${s.id}" ${s.present ? "" : "disabled"}>${ICO.power}</button>
+      </article>
+    `;
+  }).join("");
+
+  const schedBlock = enabledScheds.length
+    ? enabledScheds.slice(0, 2).map(r => {
+        const idx = scheduleRules.indexOf(r);
+        return `
+          <div class="sched-mini" data-home-sched="${idx}">
+            <div>
+              <div class="sched-mini-time num">${esc(r.time)}</div>
+              <div class="sched-mini-sub">${esc(formatDays(r.days))} · ${esc(formatSlotsScope(r.slots))}${r.label ? " · " + esc(r.label) : ""}</div>
+            </div>
+            <label class="ios-switch" data-stop-prop="1">
+              <input type="checkbox" data-toggle-sched="${idx}" checked>
+              <span class="ios-track"></span>
+            </label>
+          </div>
+        `;
+      }).join("")
+    : `<div class="sched-empty-bar" id="goSchedEmpty"><span>暂无已启用的定时唤醒</span><span style="color:var(--brand);font-weight:650;">去添加 →</span></div>`;
+
+  return `
+    <section class="stage-card">
+      <div class="stage-top-hud">
+        <span class="hud-pill num">可搜到 <b>${onlineCount}</b>/${presentSlots.length}</span>
+        <span class="hud-pill num ${Number(data.busVolts) < 4.75 ? "warn" : ""}">${ICO.bolt}<b>${Number(data.busVolts).toFixed(2)}V</b></span>
+      </div>
+      <div class="stage-canvas-wrap">
+        <canvas id="rack3d"></canvas>
+      </div>
+      <div class="stage-bot-hud">
+        <span class="drag-hint ${hasDragged3D ? "faded" : ""}" id="dragHint">单指拖动旋转 · 点槽控设备</span>
+        <div class="cam-pills">
+          <button type="button" data-cam="iso" class="${rack3D.preset === "iso" ? "on" : ""}">斜视</button>
+          <button type="button" data-cam="front" class="${rack3D.preset === "front" ? "on" : ""}">正视</button>
+          <button type="button" data-cam="top" class="${rack3D.preset === "top" ? "on" : ""}">俯视</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="dock-bar">
+      <div class="dock-legend">
+        <span class="leg-item"><i class="leg-dot" style="background:var(--ok-bright)"></i>可搜到</span>
+        <span class="leg-item"><i class="leg-dot" style="background:#94a3b8"></i>搜不到</span>
+        <span class="leg-item"><i class="leg-dot" style="background:#cbd5e1;border:1px dashed #64748b"></i>空槽</span>
+      </div>
+      <button id="btnWakeAll" type="button" class="btn-wake-all">${ICO.power}<span>一键全唤</span></button>
+    </div>
+
+    <section class="rack-row">${cols}</section>
+
+    <div class="sec-hd">
+      <span>已启用的定时</span>
+      <button type="button" class="sec-link" id="goSchedAll">全部定时 (${scheduleRules.length}) →</button>
+    </div>
+    ${schedBlock}
+  `;
+}
+
+/* ======================== Tab 2：定时任务独立页 ======================== */
+function renderSched() {
+  const active = scheduleRules.filter(r => r.en).sort((a, b) => a.time.localeCompare(b.time));
+  const nextT = active.length ? active[0].time : "--:--";
+  const rows = scheduleRules.map((r, idx) => `
+    <article class="sched-card ${r.en ? "" : "off"}" data-edit-sched="${idx}">
+      <div>
+        <div class="sched-time num">${esc(r.time)}</div>
+        <div class="sched-meta">
+          <span class="pill-tag ${r.en ? "ok" : ""}">${esc(formatDays(r.days))}</span>
+          <span>${esc(formatSlotsScope(r.slots))}</span>
+          ${r.label ? `<span>· ${esc(r.label)}</span>` : ""}
+        </div>
+      </div>
+      <label class="ios-switch" data-stop-prop="1">
+        <input type="checkbox" data-toggle-sched="${idx}" ${r.en ? "checked" : ""}>
+        <span class="ios-track"></span>
+      </label>
+    </article>
+  `).join("");
+
+  return `
+    <section class="sched-hero">
+      <div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.65);">下次离线定时唤醒</div>
+        <div class="sched-hero-time num">${esc(nextT)}</div>
+        <div class="sched-hero-sub">DS3231 独立时钟 · 已启用 ${active.length} / ${scheduleRules.length} 条</div>
+      </div>
+      <button id="btnAddSched" type="button" class="btn" style="background:#fff;color:var(--ink);border:0;height:40px;border-radius:12px;">${ICO.plus}<span>新建</span></button>
+    </section>
+
+    ${rows || `<div class="card" style="text-align:center;color:var(--muted);padding:28px 16px;">还没有定时任务，点右上角「新建」添加。</div>`}
+
+    <div class="card" style="background:var(--surface-2);box-shadow:none;">
+      <div class="card-sub" style="line-height:1.6;">
+        建议将工作台定时设在 <b>EXE 自动采集前 2~3 分钟</b>，实现双端定时互保；仅已开启的任务会显示在首页。
+      </div>
+    </div>
+  `;
+}
+
+/* ======================== Tab 3：我的 / 设置（初始化认槽 + 档案 CRUD + 深层调试入口） ======================== */
+function renderMine() {
+  const q = profQuery.trim().toLowerCase();
+  const list = data.profiles
+    .map((p, idx) => ({ ...p, idx }))
+    .filter(p => !q || p.name.toLowerCase().includes(q) || p.ssid.toLowerCase().includes(q));
+
+  const profRows = list.map(p => {
+    const slot = data.slots.find(s => s.present && s.ssid === p.ssid);
+    const badge = slot
+      ? (slot.wifiOnline ? `<span class="pill-tag ok">槽${slot.id} · 可搜到</span>` : `<span class="pill-tag warn">槽${slot.id} · 休眠</span>`)
+      : `<span class="pill-tag">未在位</span>`;
+    return `
+      <div class="prof-row" data-edit-prof="${p.idx}">
+        <div style="min-width:0;">
+          <div style="font-weight:700;font-size:14px;">${esc(p.name)}</div>
+          <div class="card-sub num" style="margin-top:2px;">SSID: ${esc(p.ssid)}${p.hasPass ? " · 已存密码" : ""}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          ${badge}
+          <span class="menu-arrow">›</span>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  return `
+    ${activeJobMsg ? `
+      <div class="job-strip">
+        <span>${esc(activeJobMsg)}</span>
+        <button id="btnClearJob" type="button">关闭</button>
+      </div>
+    ` : ""}
+
+    <section class="init-banner">
+      <h3>槽位初始化认槽</h3>
+      <p>首次使用或更换随身 Wi-Fi 时，先将设备全部插入槽位，点击下方按钮一次性识别并保存映射关系，日常插拔也可随时更新。</p>
+      <button id="btnInitDiscover" type="button" class="init-banner-btn">${ICO.radar}<span>一键初始化认槽</span></button>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <div>
+          <div class="card-title">已保存设备档案 (${data.profiles.length})</div>
+          <div class="card-sub">支持新增、编辑、删除，与 EXE 场站自动同步</div>
+        </div>
+        <button id="btnAddProf" type="button" class="btn sm soft">${ICO.plus}<span>新增</span></button>
+      </div>
+      <input id="inpProfSearch" class="inp" type="text" style="height:38px;margin-bottom:8px;" value="${esc(profQuery)}" placeholder="搜索场站名或 Wi-Fi SSID...">
+      <div>${profRows || `<div class="card-sub" style="text-align:center;padding:14px 0;">暂无匹配档案</div>`}</div>
+    </section>
+
+    <div class="sec-hd"><span>工作台设置</span></div>
+    <section class="menu-group">
+      <button type="button" class="menu-item" id="openPowerSheet">
+        <div class="menu-item-l">
+          <span class="menu-ico ok">${ICO.shield}</span>
+          <div>
+            <div class="menu-title">电源保护与自动充电</div>
+            <div class="menu-sub num">并发 ${data.maxConcurrent} 路 · 满电 ${data.chargeCutoffPct ?? 90}% 截止 · 落座认槽${data.autoDiscoverOnInsert ? "开" : "关"}</div>
+          </div>
+        </div>
+        <span class="menu-arrow">›</span>
+      </button>
+      <button type="button" class="menu-item" id="openNetSheet">
+        <div class="menu-item-l">
+          <span class="menu-ico brand">${ICO.globe}</span>
+          <div>
+            <div class="menu-title">局域网配网与 API 口令</div>
+            <div class="menu-sub num">设备 IP: ${esc(data.ip)} · Token 已配置</div>
+          </div>
+        </div>
+        <span class="menu-arrow">›</span>
+      </button>
+      ${!isLiveApi ? `
+      <a class="menu-item" href="index-v41.html" style="text-decoration:none;color:inherit;">
+        <div class="menu-item-l">
+          <span class="menu-ico warn">${ICO.cube}</span>
+          <div>
+            <div class="menu-title">完整 3D 硬件装配预览</div>
+            <div class="menu-sub">查看 v4.1/v4.3 全部零件与绿联 AX900 内置仓</div>
+          </div>
+        </div>
+        <span class="menu-arrow">↗</span>
+      </a>` : ""}
+    </section>
+
+    <div class="dev-entry">
+      <button id="btnEnterDebug" type="button">${ICO.wrench}<span>工程与硬件调试 (装机/维护专用) ›</span></button>
+    </div>
+  `;
+}
+
+/* ======================== 二级页：工程调试（4 分段子页，按需定位不杂乱） ======================== */
+function renderDebug() {
+  const s = data.slots[focusSlot - 1];
+  let body = "";
+
+  if (debugSub === "rpc") {
+    const chips = (data.profiles || []).map(p =>
+      `<button type="button" class="chip ${testSsidInput === p.ssid ? "on" : ""}" data-fillssid="${esc(p.ssid)}">${esc(p.name)}</button>`
+    ).join("");
+    body = `
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <div class="card-title">按 SSID 动态唤醒测试</div>
+            <div class="card-sub">模拟 EXE 调用 POST /api/wake</div>
+          </div>
+        </div>
+        ${chips ? `<div class="chip-row">${chips}</div>` : ""}
+        <div class="field-row">
+          <input id="inpTestSsid" class="inp" type="text" value="${esc(testSsidInput)}" placeholder="输入 SSID 或场站名">
+          <button id="btnTestWakeSsid" type="button" class="btn brand">唤醒</button>
+        </div>
+        <div class="grid2" style="margin-top:9px;">
+          <button id="btnTestDiscover" type="button" class="btn sm soft">全槽动态认槽</button>
+          <button id="btnTestScan" type="button" class="btn sm">扫描周边热点</button>
+        </div>
+      </section>
+
+      ${!isLiveApi ? `
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <div class="card-title">3D 视图实时插拔仿真</div>
+            <div class="card-sub">切换随身 Wi-Fi / UKey 在位后返回首页查看 3D 动画</div>
+          </div>
+        </div>
+        ${data.slots.map((x, idx) => `
+          <div class="list-row">
+            <div>
+              <b class="num">槽 ${x.id} · ${esc(x.present ? x.name : "空槽")}</b>
+              <div class="card-sub">${x.present ? (x.wifiOnline ? "Wi-Fi 可搜到" : "在位休眠") : "空槽"} · UKey ${ukeyState[idx] ? "已插" : "未插"}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn sm ${x.present ? "ok" : ""}" data-sim-wifi="${x.id}">Wi-Fi ${x.present ? "拔" : "插"}</button>
+              <button type="button" class="btn sm ${ukeyState[idx] ? "soft" : ""}" data-sim-ukey="${x.id}">UKey ${ukeyState[idx] ? "拔" : "插"}</button>
+            </div>
+          </div>
+        `).join("")}
+      </section>` : ""}
+    `;
+  } else if (debugSub === "cal") {
+    body = `
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <div class="card-title">单槽舵机标定与点动</div>
+            <div class="card-sub">槽 ${s.id} · ${esc(s.present ? s.name : "空槽")}${s.ssid ? " (" + esc(s.ssid) + ")" : ""}</div>
+          </div>
+        </div>
+        <div class="seg6">
+          ${data.slots.map(x => `<button type="button" data-pick-slot="${x.id}" class="${x.id === focusSlot ? "on" : ""}">${x.id}<i class="sdot ${x.present ? (x.wifiOnline ? "ok" : "pre") : ""}"></i></button>`).join("")}
+        </div>
+        <div class="grid2" style="margin-bottom:10px;">
+          <button type="button" class="btn sm" data-press="short:${s.id}" ${s.present ? "" : "disabled"}>短按唤醒</button>
+          <button type="button" class="btn sm" data-press="long:${s.id}" ${s.present ? "" : "disabled"}>长按 3.2s</button>
+          <button type="button" class="btn sm ${s.charging ? "warn" : ""}" data-chg="${s.id}" ${s.present ? "" : "disabled"}>${s.charging ? "停止充电" : "强制充电"}</button>
+          <button type="button" class="btn sm" data-batt="${s.id}" ${s.present ? "" : "disabled"}>读 HiLink 电量</button>
+        </div>
+        <div class="slider-box">
+          <div class="slider-hd"><span>缩回待机角</span><b id="vRest" class="num">${s.restDeg}°</b></div>
+          <input id="calRest" type="range" min="0" max="180" step="1" value="${s.restDeg}">
+        </div>
+        <div class="slider-box">
+          <div class="slider-hd"><span>按下角度</span><b id="vPress" class="num">${s.pressDeg}° · 约 ${estStrokeMm(s.restDeg, s.pressDeg)}mm</b></div>
+          <input id="calPress" type="range" min="0" max="180" step="1" value="${s.pressDeg}">
+        </div>
+        <button id="btnCalTest" type="button" class="btn primary full">保存标定并测试按压</button>
+      </section>
+    `;
+  } else if (debugSub === "hw") {
+    const st = lastSelfTest || {
+      pca9685: true, ds3231: data.rtcOk, oled: true,
+      ina1: data.ina1Ok, ina2: data.ina2Ok, busVolts: Number(data.busVolts).toFixed(2)
+    };
+    const cells = [
+      ["5V 母线", st.busVolts + "V", Number(st.busVolts) >= 4.75],
+      ["DS3231", st.ds3231 ? "正常" : "缺失", !!st.ds3231],
+      ["INA3221", (st.ina1 && st.ina2) ? "双路正常" : "异常", !!(st.ina1 && st.ina2)],
+      ["PCA9685", st.pca9685 ? "正常" : "缺失", !!st.pca9685],
+      ["OLED 屏", st.oled ? "正常" : "缺失", !!st.oled],
+      ["IP 地址", isLiveApi ? (data.ip || "AP") : "仿真模式", true]
+    ].map(([k, v, ok]) => `<div class="hw-item ${ok ? "ok" : "bad"}"><span>${k}</span><b class="num">${esc(v)}</b></div>`).join("");
+    body = `
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <div class="card-title">装机硬件自检</div>
+            <div class="card-sub">检测 I2C 芯片、5V 母线电压及 6 颗灯珠跑马灯</div>
+          </div>
+        </div>
+        <div class="hw-grid">${cells}</div>
+        <button id="btnSelfTest" type="button" class="btn primary full">一键硬件自检</button>
+      </section>
+    `;
+  } else {
+    body = `
+      <section class="card">
+        <div class="card-hd">
+          <div class="card-title">实时运行日志</div>
+          <span class="pill-tag num">${data.logs.length} 条</span>
+        </div>
+        <div class="log-box">${data.logs.map(l => `<div>${esc(l)}</div>`).join("")}</div>
+      </section>
+    `;
+  }
+
+  return `
+    ${activeJobMsg ? `<div class="job-strip"><span>${esc(activeJobMsg)}</span><button id="btnClearJob" type="button">关闭</button></div>` : ""}
+    <div class="subtabs">
+      <button type="button" data-dsub="rpc" class="${debugSub === "rpc" ? "on" : ""}">接口联调</button>
+      <button type="button" data-dsub="cal" class="${debugSub === "cal" ? "on" : ""}">舵机标定</button>
+      <button type="button" data-dsub="hw"  class="${debugSub === "hw"  ? "on" : ""}">硬件自检</button>
+      <button type="button" data-dsub="log" class="${debugSub === "log" ? "on" : ""}">运行日志</button>
+    </div>
+    ${body}
+  `;
+}
+
+/* ======================== 底部抽屉集合 ======================== */
+function openSheet(next) {
+  sheet = next;
+  renderSheet();
+  document.getElementById("sheetBackdrop").classList.add("open");
+}
+function closeSheet() {
+  sheet = null;
+  document.getElementById("sheetBackdrop").classList.remove("open");
+}
+
+function renderSheet() {
+  const el = document.getElementById("sheetContent");
+  if (!sheet) return;
+
+  if (sheet.type === "slot") {
+    const s = data.slots[sheet.id - 1];
+    const wifiState = !s.present ? "空槽" : s.pressing ? "唤醒中" : s.wifiOnline ? "Wi-Fi 可搜到" : "Wi-Fi 搜不到";
+    const wifiCls = !s.present ? "" : s.pressing ? "info" : s.wifiOnline ? "ok" : "warn";
+    const rssiTxt = (s.present && s.wifiOnline) ? `${s.rssi} dBm` : "未搜到";
+    const battTxt = (s.present && typeof s.batteryPct === "number" && s.batteryPct >= 0) ? `${s.batteryPct}%` : "--";
+    const chgTxt = (s.present && s.charging) ? `${s.chargeMa || 0} mA` : "待机";
+
+    el.innerHTML = `
+      <div class="sheet-handle"></div>
+      <div class="sheet-hd">
+        <div>
+          <div class="sheet-title">
+            <span>槽 ${s.id} · ${esc(s.present ? s.name : "空槽")}</span>
+            <span class="pill-tag ${wifiCls}">${wifiState}</span>
+          </div>
+          <div class="card-sub">UKey ${ukeyState[s.id - 1] ? "已配对插入" : "未插入"}${s.present && s.lastEvent ? " · " + esc(s.lastEvent) : ""}</div>
+        </div>
+        <button type="button" class="sheet-close" id="btnSheetClose">${ICO.close}</button>
+      </div>
+      <div class="stat-strip">
+        <div class="stat-box"><span>Wi-Fi 信号</span><b class="num">${rssiTxt}</b></div>
+        <div class="stat-box"><span>电池电量</span><b class="num">${battTxt}</b></div>
+        <div class="stat-box"><span>充电电流</span><b class="num">${chgTxt}</b></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        <button id="shWake" type="button" class="btn primary full" ${s.present ? "" : "disabled"}>${ICO.power}<span>${s.wifiOnline ? "已可搜到 Wi-Fi（安全跳过）" : "立即唤醒并确认可搜到"}</span></button>
+        <div class="grid2">
+          <button id="shChg" type="button" class="btn ${s.charging ? "warn" : "ok"}" ${s.present ? "" : "disabled"}>${ICO.bolt}<span>${s.charging ? "停止充电" : "开启充电"}</span></button>
+          <button id="shBatt" type="button" class="btn" ${s.present ? "" : "disabled"}>读取电量</button>
+        </div>
+      </div>
+    `;
+    document.getElementById("btnSheetClose").onclick = closeSheet;
+    document.getElementById("shWake").onclick = () => doWakeSlot(s.id);
+    document.getElementById("shChg").onclick = () => doCharge(s.id);
+    document.getElementById("shBatt").onclick = () => doBattery(s.id);
+    return;
+  }
+
+  if (sheet.type === "sched") {
+    const isNew = sheet.index < 0;
+    const draft = sheet.draft || (isNew
+      ? { id: "r_" + Date.now(), en: true, time: "08:00", days: 0b0011111, action: "smart_wake", slots: [1,2,3,4,5,6], label: "" }
+      : JSON.parse(JSON.stringify(scheduleRules[sheet.index])));
+    sheet.draft = draft;
+    const allSlots = draft.slots.length === 6;
+
+    el.innerHTML = `
+      <div class="sheet-handle"></div>
+      <div class="sheet-hd">
+        <div class="sheet-title">${isNew ? "新建定时唤醒" : "编辑定时唤醒"}</div>
+        <button type="button" class="sheet-close" id="btnSheetClose">${ICO.close}</button>
+      </div>
+      <label class="lbl" style="margin-top:0;">触发时间</label>
+      <input id="shTime" class="inp inp-time num" type="time" value="${esc(draft.time)}">
+      <label class="lbl">备注名称（选填）</label>
+      <input id="shLabel" class="inp" type="text" value="${esc(draft.label || "")}" placeholder="如：早间采集预唤醒">
+      <div class="sec-hd" style="padding:12px 0 2px;">
+        <span>重复周期</span>
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="chip" id="shDayWork" style="padding:3px 9px;font-size:11px;">工作日</button>
+          <button type="button" class="chip" id="shDayAll" style="padding:3px 9px;font-size:11px;">每天</button>
+        </div>
+      </div>
+      <div class="day-pills">
+        ${DAY.map((d, i) => `<button type="button" data-sday="${i}" class="${(draft.days >> i) & 1 ? "on" : ""}">${d}</button>`).join("")}
+      </div>
+      <div class="sec-hd" style="padding:2px 0 2px;">
+        <span>目标槽位</span>
+        <button type="button" class="chip ${allSlots ? "on" : ""}" id="shSlotsAll" style="padding:3px 9px;font-size:11px;">全部 6 槽</button>
+      </div>
+      <div class="slot-picks">
+        ${[1,2,3,4,5,6].map(n => `<button type="button" data-sslot="${n}" class="${draft.slots.includes(n) ? "on" : ""}">槽${n}</button>`).join("")}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+        <button id="shSchedSave" type="button" class="btn primary full">保存定时</button>
+        ${!isNew ? `<button id="shSchedDel" type="button" class="btn bad full">删除此定时</button>` : ""}
+      </div>
+    `;
+    document.getElementById("btnSheetClose").onclick = closeSheet;
+    document.getElementById("shTime").onchange = e => { if (e.target.value) draft.time = e.target.value; };
+    document.getElementById("shLabel").oninput = e => { draft.label = e.target.value; };
+    document.getElementById("shDayWork").onclick = () => { draft.days = 0b0011111; renderSheet(); };
+    document.getElementById("shDayAll").onclick = () => { draft.days = 0b1111111; renderSheet(); };
+    el.querySelectorAll("[data-sday]").forEach(b => b.onclick = () => { draft.days ^= (1 << Number(b.dataset.sday)); renderSheet(); });
+    document.getElementById("shSlotsAll").onclick = () => { draft.slots = [1,2,3,4,5,6]; renderSheet(); };
+    el.querySelectorAll("[data-sslot]").forEach(b => b.onclick = () => {
+      const n = Number(b.dataset.sslot);
+      if (draft.slots.includes(n)) draft.slots = draft.slots.filter(x => x !== n);
+      else draft.slots = [...draft.slots, n].sort((a, b) => a - b);
+      if (!draft.slots.length) draft.slots = [n];
+      renderSheet();
+    });
+    document.getElementById("shSchedSave").onclick = async () => {
+      const t = document.getElementById("shTime").value;
+      if (t) draft.time = t;
+      draft.label = document.getElementById("shLabel").value.trim();
+      if (isNew) scheduleRules.push(draft);
+      else scheduleRules[sheet.index] = draft;
+      await persistSchedules(isNew ? `已新建 ${draft.time} 定时唤醒` : `已更新 ${draft.time} 定时唤醒`);
+      closeSheet();
+    };
+    const delBtn = document.getElementById("shSchedDel");
+    if (delBtn) delBtn.onclick = async () => {
+      scheduleRules.splice(sheet.index, 1);
+      await persistSchedules("已删除定时计划");
+      closeSheet();
+    };
+    return;
+  }
+
+  if (sheet.type === "profile") {
+    const isNew = sheet.index < 0;
+    const p = isNew ? { name: "", ssid: "", hasPass: false } : data.profiles[sheet.index];
+    el.innerHTML = `
+      <div class="sheet-handle"></div>
+      <div class="sheet-hd">
+        <div class="sheet-title">${isNew ? "新增场站 Wi-Fi 档案" : "编辑场站档案"}</div>
+        <button type="button" class="sheet-close" id="btnSheetClose">${ICO.close}</button>
+      </div>
+      <label class="lbl" style="margin-top:0;">场站 / 设备名称（首页展示用）</label>
+      <input id="pfName" class="inp" type="text" value="${esc(p.name)}" placeholder="例如：阳江明阳">
+      <label class="lbl">随身 Wi-Fi SSID</label>
+      <input id="pfSsid" class="inp" type="text" value="${esc(p.ssid)}" placeholder="例如：HUAWEI-YJ01">
+      <label class="lbl">Wi-Fi 密码（用于测电量与脉冲认槽）</label>
+      <input id="pfPass" class="inp" type="password" value="" placeholder="${p.hasPass ? "已保存密码，留空保持不变" : "选填"}">
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">
+        <button id="pfSave" type="button" class="btn primary full">保存到工作台</button>
+        ${!isNew ? `<button id="pfDel" type="button" class="btn bad full">删除该设备档案</button>` : ""}
+      </div>
+    `;
+    document.getElementById("btnSheetClose").onclick = closeSheet;
+    document.getElementById("pfSave").onclick = async () => {
+      const name = document.getElementById("pfName").value.trim();
+      const ssid = document.getElementById("pfSsid").value.trim();
+      const wifiPass = document.getElementById("pfPass").value;
+      if (!ssid) return showToast("请填写 Wi-Fi SSID");
+      const next = data.profiles.map(x => ({ name: x.name, ssid: x.ssid, hasPass: x.hasPass }));
+      const rec = { name: name || ssid, ssid, wifiPass, hasPass: !!(wifiPass || p.hasPass) };
+      if (isNew) next.push(rec);
+      else next[sheet.index] = rec;
+      await persistProfiles(next, isNew ? `已新增 ${rec.name}` : `已更新 ${rec.name}`);
+      closeSheet();
+    };
+    const delBtn = document.getElementById("pfDel");
+    if (delBtn) delBtn.onclick = async () => {
+      const next = data.profiles.filter((_, idx) => idx !== sheet.index).map(x => ({ name: x.name, ssid: x.ssid, hasPass: x.hasPass }));
+      await persistProfiles(next, "已删除设备档案");
+      closeSheet();
+    };
+    return;
+  }
+
+  if (sheet.type === "power") {
+    el.innerHTML = `
+      <div class="sheet-handle"></div>
+      <div class="sheet-hd">
+        <div class="sheet-title">电源保护与自动充电</div>
+        <button type="button" class="sheet-close" id="btnSheetClose">${ICO.close}</button>
+      </div>
+      <div class="list-row">
+        <div>
+          <div style="font-weight:650;">落座自动识别 SSID</div>
+          <div class="card-sub">插入新随身 Wi-Fi 自动触发认槽</div>
+        </div>
+        <label class="ios-switch">
+          <input id="cfgAutoDisc" type="checkbox" ${data.autoDiscoverOnInsert ? "checked" : ""}>
+          <span class="ios-track"></span>
+        </label>
+      </div>
+      <div class="grid2" style="margin-top:6px;">
+        <div><label class="lbl">最大并发充 (1-6)</label><input id="cfgMaxChg" class="inp num" type="number" min="1" max="6" value="${data.maxConcurrent}"></div>
+        <div><label class="lbl">落座自动充 (分)</label><input id="cfgInsMin" class="inp num" type="number" min="0" max="180" value="${data.onInsertMin}"></div>
+        <div><label class="lbl">满电截止 (%)</label><input id="cfgCutoffPct" class="inp num" type="number" min="60" max="100" value="${data.chargeCutoffPct ?? 90}"></div>
+        <div><label class="lbl">低电补电 (%)</label><input id="cfgLowBattPct" class="inp num" type="number" min="5" max="70" value="${data.lowBattChargePct ?? 30}"></div>
+      </div>
+      <button id="btnSavePower" type="button" class="btn primary full" style="margin-top:14px;">保存电源设置</button>
+    `;
+    document.getElementById("btnSheetClose").onclick = closeSheet;
+    document.getElementById("btnSavePower").onclick = async () => {
+      const payload = {
+        autoDiscoverOnInsert: document.getElementById("cfgAutoDisc").checked,
+        maxConcurrent: Number(document.getElementById("cfgMaxChg").value),
+        onInsertMin: Number(document.getElementById("cfgInsMin").value),
+        chargeCutoffPct: Number(document.getElementById("cfgCutoffPct").value),
+        lowBattChargePct: Number(document.getElementById("cfgLowBattPct").value)
+      };
+      if (isLiveApi) {
+        try { data = await api("/api/power-config", "POST", payload); }
+        catch (e) { return showToast("保存失败：" + e.message); }
+      } else {
+        Object.assign(data, payload);
+        logLocal("已保存电源与自动充电参数");
+      }
+      showToast("电源设置已保存");
+      closeSheet();
+      render();
+    };
+    return;
+  }
+
+  if (sheet.type === "net") {
+    el.innerHTML = `
+      <div class="sheet-handle"></div>
+      <div class="sheet-hd">
+        <div class="sheet-title">局域网配网与 API 口令</div>
+        <button type="button" class="sheet-close" id="btnSheetClose">${ICO.close}</button>
+      </div>
+      <label class="lbl" style="margin-top:0;">路由器 Wi-Fi（HTTP 联网与 NTP 校时）</label>
+      <div class="grid2">
+        <input id="wifiSsid" class="inp" type="text" placeholder="路由器 SSID">
+        <input id="wifiPass" class="inp" type="password" placeholder="路由器密码">
+      </div>
+      <button id="btnSaveWifi" type="button" class="btn soft full" style="margin-top:9px;">保存 Wi-Fi 并重连</button>
+      <label class="lbl">API Bearer Token（EXE 联动鉴权口令）</label>
+      <div class="field-row">
+        <input id="cfgToken" class="inp num" type="text" value="${esc(apiToken)}">
+        <button id="btnSaveToken" type="button" class="btn primary">更新</button>
+      </div>
+    `;
+    document.getElementById("btnSheetClose").onclick = closeSheet;
+    document.getElementById("btnSaveWifi").onclick = async () => {
+      const ssid = document.getElementById("wifiSsid").value.trim();
+      const pass = document.getElementById("wifiPass").value;
+      if (!ssid) return showToast("请填写路由器 Wi-Fi 名称");
+      if (isLiveApi) {
+        try { await api("/api/wifi", "POST", { ssid, pass }); }
+        catch (e) { return showToast("配网失败：" + e.message); }
+        showToast("已保存，工作台正在重启连接 " + ssid);
+      } else {
+        logLocal(`已保存局域网 Wi-Fi：${ssid} (仿真)`);
+        showToast("局域网 Wi-Fi 已保存");
+      }
+      closeSheet();
+    };
+    document.getElementById("btnSaveToken").onclick = () => {
+      apiToken = document.getElementById("cfgToken").value.trim();
+      localStorage.setItem("wifirack_token", apiToken);
+      showToast("API Token 已更新");
+      closeSheet();
+    };
+  }
+}
+
+/* ======================== 主渲染与事件绑定 ======================== */
+function render() {
+  updateHeader();
+  const main = document.getElementById("main");
+  if (tab === "home") main.innerHTML = renderHome();
+  else if (tab === "sched") main.innerHTML = renderSched();
+  else if (tab === "mine") main.innerHTML = renderMine();
+  else main.innerHTML = renderDebug();
+
+  const btnClearJob = document.getElementById("btnClearJob");
+  if (btnClearJob) btnClearJob.onclick = () => { activeJobMsg = ""; render(); };
+
+  // 首页绑定
+  if (tab === "home") {
+    const canvas = document.getElementById("rack3d");
+    if (canvas) { rack3D.bindCanvas(canvas); rack3D.draw(canvas); }
+    main.querySelectorAll("[data-cam]").forEach(b => b.onclick = () => {
+      rack3D.setPreset(b.dataset.cam);
+      main.querySelectorAll("[data-cam]").forEach(x => x.classList.toggle("on", x === b));
+    });
+    const btnWakeAll = document.getElementById("btnWakeAll");
+    if (btnWakeAll) btnWakeAll.onclick = doWakeAll;
+    main.querySelectorAll("[data-slot-wake]").forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      const id = Number(b.dataset.slotWake);
+      selectedHomeSlot = id;
+      doWakeSlot(id);
+    });
+    main.querySelectorAll("[data-slot-card]").forEach(card => card.onclick = () => {
+      const id = Number(card.dataset.slotCard);
+      selectedHomeSlot = id;
+      openSheet({ type: "slot", id });
+      render();
+    });
+    const goAll = document.getElementById("goSchedAll");
+    if (goAll) goAll.onclick = () => { tab = "sched"; window.scrollTo(0, 0); render(); };
+    const goEmpty = document.getElementById("goSchedEmpty");
+    if (goEmpty) goEmpty.onclick = () => { tab = "sched"; window.scrollTo(0, 0); render(); };
+    main.querySelectorAll("[data-home-sched]").forEach(el => el.onclick = () => openSheet({ type: "sched", index: Number(el.dataset.homeSched) }));
+  }
+
+  // 定时开关（首页与定时页共用）
+  main.querySelectorAll("[data-stop-prop]").forEach(el => el.onclick = e => e.stopPropagation());
+  main.querySelectorAll("[data-toggle-sched]").forEach(inp => inp.onchange = async e => {
+    const idx = Number(inp.dataset.toggleSched);
+    scheduleRules[idx].en = e.target.checked;
+    await persistSchedules(e.target.checked ? `已启用 ${scheduleRules[idx].time} 定时` : `已关闭 ${scheduleRules[idx].time} 定时`);
+  });
+
+  // 定时页绑定
+  if (tab === "sched") {
+    const btnAdd = document.getElementById("btnAddSched");
+    if (btnAdd) btnAdd.onclick = () => openSheet({ type: "sched", index: -1 });
+    main.querySelectorAll("[data-edit-sched]").forEach(el => el.onclick = () => openSheet({ type: "sched", index: Number(el.dataset.editSched) }));
+  }
+
+  // 我的页绑定
+  if (tab === "mine") {
+    const btnInit = document.getElementById("btnInitDiscover");
+    if (btnInit) btnInit.onclick = doDiscoverAll;
+    const btnAddProf = document.getElementById("btnAddProf");
+    if (btnAddProf) btnAddProf.onclick = () => openSheet({ type: "profile", index: -1 });
+    const inpSearch = document.getElementById("inpProfSearch");
+    if (inpSearch) inpSearch.oninput = e => {
+      profQuery = e.target.value;
+      const pos = e.target.selectionStart;
+      render();
+      const next = document.getElementById("inpProfSearch");
+      if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+    };
+    main.querySelectorAll("[data-edit-prof]").forEach(el => el.onclick = () => openSheet({ type: "profile", index: Number(el.dataset.editProf) }));
+    const openPower = document.getElementById("openPowerSheet");
+    if (openPower) openPower.onclick = () => openSheet({ type: "power" });
+    const openNet = document.getElementById("openNetSheet");
+    if (openNet) openNet.onclick = () => openSheet({ type: "net" });
+    const enterDebug = document.getElementById("btnEnterDebug");
+    if (enterDebug) enterDebug.onclick = () => { tab = "debug"; window.scrollTo(0, 0); render(); };
+  }
+
+  // 工程调试页绑定
+  if (tab === "debug") {
+    main.querySelectorAll("[data-dsub]").forEach(b => b.onclick = () => { debugSub = b.dataset.dsub; render(); });
+    main.querySelectorAll("[data-fillssid]").forEach(b => b.onclick = () => {
+      testSsidInput = b.dataset.fillssid;
+      const inp = document.getElementById("inpTestSsid");
+      if (inp) inp.value = testSsidInput;
+      main.querySelectorAll("[data-fillssid]").forEach(x => x.classList.toggle("on", x === b));
+    });
+    const inpSsid = document.getElementById("inpTestSsid");
+    if (inpSsid) inpSsid.oninput = e => { testSsidInput = e.target.value; };
+    const btnWakeSsid = document.getElementById("btnTestWakeSsid");
+    if (btnWakeSsid) btnWakeSsid.onclick = () => doWakeBySsid(testSsidInput);
+    const btnTD = document.getElementById("btnTestDiscover");
+    if (btnTD) btnTD.onclick = doDiscoverAll;
+    const btnTS = document.getElementById("btnTestScan");
+    if (btnTS) btnTS.onclick = doScan;
+
+    main.querySelectorAll("[data-sim-wifi]").forEach(b => b.onclick = () => {
+      const id = Number(b.dataset.simWifi);
+      const s = data.slots[id - 1];
+      s.present = !s.present;
+      if (!s.present) {
+        s.charging = false; s.wifiOnline = false; s.chargeMa = 0; s.batteryPct = -1;
+        s.ssid = ""; s.name = "空槽"; s.lastEvent = "已拔出";
+        showToast(`槽 ${id} 随身 Wi-Fi 已拔出（3D 已同步）`);
+      } else {
+        s.name = "待认槽"; s.lastEvent = "已插入";
+        showToast(`槽 ${id} 随身 Wi-Fi 已插入（3D 已同步）`);
+      }
+      render();
+    });
+    main.querySelectorAll("[data-sim-ukey]").forEach(b => b.onclick = () => {
+      const id = Number(b.dataset.simUkey);
+      ukeyState[id - 1] = !ukeyState[id - 1];
+      showToast(`槽 ${id} UKey ${ukeyState[id - 1] ? "已插入" : "已拔出"}（3D 已同步）`);
+      render();
+    });
+
+    main.querySelectorAll("[data-pick-slot]").forEach(b => b.onclick = () => { focusSlot = Number(b.dataset.pickSlot); render(); });
+    main.querySelectorAll("[data-press]").forEach(b => b.onclick = () => {
+      const [m, id] = b.dataset.press.split(":");
+      doPress(Number(id), m);
+    });
+    main.querySelectorAll("[data-chg]").forEach(b => b.onclick = () => doCharge(Number(b.dataset.chg)));
+    main.querySelectorAll("[data-batt]").forEach(b => b.onclick = () => doBattery(Number(b.dataset.batt)));
+
+    const calRest = document.getElementById("calRest");
+    const calPress = document.getElementById("calPress");
+    const syncCal = () => {
+      const s = data.slots[focusSlot - 1];
+      document.getElementById("vRest").textContent = s.restDeg + "°";
+      document.getElementById("vPress").textContent = `${s.pressDeg}° · 约 ${estStrokeMm(s.restDeg, s.pressDeg)}mm`;
+    };
+    if (calRest) calRest.oninput = e => { data.slots[focusSlot - 1].restDeg = Number(e.target.value); syncCal(); };
+    if (calPress) calPress.oninput = e => { data.slots[focusSlot - 1].pressDeg = Number(e.target.value); syncCal(); };
+    const btnCal = document.getElementById("btnCalTest");
+    if (btnCal) btnCal.onclick = async () => {
+      const s = data.slots[focusSlot - 1];
+      if (isLiveApi) {
+        try {
+          data = await api(`/api/slot/${focusSlot}/calibrate`, "POST", { restDeg: s.restDeg, pressDeg: s.pressDeg, test: true });
+          showToast(`槽 ${focusSlot} 标定已保存并试按`);
+          return render();
+        } catch (e) { return showToast("标定失败：" + e.message); }
+      }
+      logLocal(`槽 ${focusSlot} 标定保存 (${s.restDeg}° / ${s.pressDeg}°)`);
+      showToast(`槽 ${focusSlot} 标定已保存并试按`);
+    };
+
+    const btnST = document.getElementById("btnSelfTest");
+    if (btnST) btnST.onclick = async () => {
+      if (isLiveApi) {
+        try {
+          const r = await api("/api/selftest", "POST");
+          lastSelfTest = r;
+          showToast(r.summary || "硬件自检完成");
+          return await refreshLive(false);
+        } catch (e) { return showToast("自检失败：" + e.message); }
+      }
+      lastSelfTest = { pca9685: true, ds3231: true, oled: true, ina1: true, ina2: true, busVolts: Number(data.busVolts).toFixed(2) };
+      logLocal(`硬件自检全部通过 · 5V=${lastSelfTest.busVolts}V`);
+      showToast("5 项硬件自检全部通过");
+      render();
+    };
+  }
+}
+
+document.getElementById("tabHome").onclick = () => { if (tab !== "home") { tab = "home"; closeSheet(); window.scrollTo(0, 0); render(); } };
+document.getElementById("tabSched").onclick = () => { if (tab !== "sched") { tab = "sched"; closeSheet(); window.scrollTo(0, 0); render(); } };
+document.getElementById("tabMine").onclick = () => { if (tab !== "mine") { tab = "mine"; closeSheet(); window.scrollTo(0, 0); render(); } };
+document.getElementById("btnBack").onclick = () => { tab = "mine"; closeSheet(); window.scrollTo(0, 0); render(); };
+document.getElementById("btnTopScan").onclick = doScan;
+document.getElementById("sheetBackdrop").onclick = e => { if (e.target.id === "sheetBackdrop") closeSheet(); };
+
+rack3D.init();
 render();
+rack3D.start();
 refreshLive(false);
-setInterval(updateOled, 1000);
+setInterval(updateHeader, 1000);
 setInterval(() => { if (isLiveApi) refreshLive(true); }, 3000);
 </script>
 </body>

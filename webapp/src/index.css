@@ -1,0 +1,98 @@
+@import "tailwindcss";
+@import "konsta/react/theme.css";
+
+@layer base {
+  :root {
+    --k-color-primary: #0f6cbd;
+    --k-color-primary-tint: #197dd2;
+    --k-color-primary-shade: #0b589c;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    background: #e9edf3;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* 桌面端居中手机框预览，真机 100% 满屏 */
+.mobile-shell {
+  max-width: 430px;
+  min-height: 100svh;
+  margin: 0 auto;
+  position: relative;
+  background: #f2f4f7;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 24px 64px rgba(15, 23, 42, 0.11);
+  overflow-x: hidden;
+}
+
+@media (max-width: 440px) {
+  html,
+  body,
+  #root {
+    background: #f2f4f7;
+  }
+  .mobile-shell {
+    max-width: 100%;
+    box-shadow: none;
+  }
+}
+
+/* 唤醒中扫光动画 + 在线 Wi-Fi 扩散呼吸环 */
+@keyframes slotSheen {
+  from {
+    transform: translateX(-70%);
+  }
+  to {
+    transform: translateX(70%);
+  }
+}
+
+@keyframes wifiRipple {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+}
+
+.slot-sheen::before {
+  content: "";
+  position: absolute;
+  inset: -35% -65%;
+  background: linear-gradient(120deg, transparent 35%, rgba(255, 255, 255, 0.72) 50%, transparent 65%);
+  animation: slotSheen 1.15s linear infinite;
+  pointer-events: none;
+}
+
+.wifi-ripple::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(16, 185, 129, 0.55);
+  animation: wifiRipple 2.2s ease-out infinite;
+  pointer-events: none;
+}
+
+/* Konsta 页面改为自然文档流滚动，防止桌面/手机截断与 Tabbar 遮挡 */
+.k-ios .k-page,
+.k-page {
+  position: relative;
+  min-height: 100svh;
+  height: auto !important;
+  overflow: visible !important;
+  background: #f2f4f7;
+}

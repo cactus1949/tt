@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>明纬 LRS-100-5 开关电源 · 双方案 3D 交互预览（零改动 WifiRack v5.3）</title>
+<style>
+  :root {
+    --bg: #eef2f6;
+    --panel: #ffffff;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #dbe2ea;
+    --accent: #0284c7;
+    --accent-bg: #e0f2fe;
+    --warm: #ea580c;
+    --ok: #16a34a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font: 13px/1.55 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  }
+  #app {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    height: 100%;
+  }
+  aside {
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    padding: 16px 16px 24px;
+    overflow: auto;
+  }
+  h1 { font-size: 16px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .tag {
+    display: inline-block;
+    color: var(--accent);
+    background: var(--accent-bg);
+    border-radius: 5px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tag.ok { color: #15803d; background: #dcfce7; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0 12px; }
+  .tab {
+    border: 1px solid var(--line);
+    background: #f8fafc;
+    color: var(--muted);
+    border-radius: 9px;
+    padding: 9px 8px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all .15s;
+    text-align: center;
+    line-height: 1.35;
+  }
+  .tab:hover { border-color: #94a3b8; color: var(--ink); }
+  .tab.active { background: #1e293b; color: #fff; border-color: #1e293b; box-shadow: 0 2px 8px rgba(15,23,42,.18); }
+  .tab small { display: block; font-weight: 500; font-size: 10.5px; opacity: 0.8; margin-top: 2px; }
+
+  .card {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 10px 12px;
+    margin: 10px 0;
+    font-size: 12px;
+    color: #334155;
+  }
+  .card b { color: var(--ink); }
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 10px 0;
+  }
+  .metric {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 8px;
+    text-align: center;
+  }
+  .metric .v { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .metric .k { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+  .section-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 14px 0 6px;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-weight: 600;
+    font-size: 12.5px;
+  }
+  output { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; }
+  input[type=range] { width: 100%; margin: 5px 0 2px; accent-color: var(--accent); cursor: pointer; }
+  label.chk {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 7px 0;
+    cursor: pointer;
+    font-size: 12.5px;
+  }
+  label.chk input { accent-color: var(--accent); }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  button.act {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 7px;
+    padding: 7px 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--ink);
+    transition: background .12s, border-color .12s;
+  }
+  button.act:hover { background: #f1f5f9; border-color: #cbd5e1; }
+  .legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: #334155;
+  }
+  .dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: -1px;
+  }
+  code { background: #e2e8f0; padding: 1px 4px; border-radius: 3px; font-size: 11px; }
+  .warn {
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    color: #9a3412;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    margin-top: 10px;
+  }
+  main { position: relative; min-width: 0; overflow: hidden; }
+  #view { width: 100%; height: 100%; display: block; }
+  #topbar {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    gap: 8px;
+  }
+  .pill {
+    pointer-events: auto;
+    background: rgba(255, 255, 255, 0.90);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #1e293b;
+    white-space: nowrap;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  }
+  aside { user-select: none; }
+  .card, .warn { user-select: text; }
+  #hud {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    color: #475569;
+    font-size: 11.5px;
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    padding: 5px 10px;
+    border-radius: 7px;
+  }
+  @media (max-width: 860px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: 52svh auto; }
+    main { order: -1; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h1>LRS-100-5 开关电源 · 独立 3D 方案对比</h1>
+    <div class="badges">
+      <span class="tag ok">零改动 WifiRack v5.3</span>
+      <span class="tag">100% 零支撑 · X2D 直打</span>
+      <span class="tag">0.000 mm³ 零干涉校验</span>
+    </div>
+
+    <div class="tabs">
+      <button id="tabB" class="tab active">
+        方案 B · 下置一体底座
+        <small>双层合体 · 背面 6cm 短线</small>
+      </button>
+      <button id="tabA" class="tab">
+        方案 A · 外置盒 + 桌底挂
+        <small>不增机身高度 · 可藏桌底</small>
+      </button>
+    </div>
+
+    <div class="metrics" id="metrics"></div>
+    <div id="desc" class="card"></div>
+
+    <div class="section-title">交互拆解与动作</div>
+    <div class="row"><span>爆炸拆解检视</span><output id="expOut">0%</output></div>
+    <input id="explode" type="range" min="0" max="100" step="1" value="0">
+
+    <div id="slideWrap">
+      <div class="row"><span>桌底快挂滑轨抽出</span><output id="slideOut">0 mm</output></div>
+      <input id="slide" type="range" min="0" max="165" step="1" value="0">
+      <div class="btns">
+        <button class="act" id="btnDockIn">🔒 推入桌底锁位</button>
+        <button class="act" id="btnDockOut">📤 滑出检修</button>
+      </div>
+    </div>
+
+    <div class="section-title">视角快切</div>
+    <div class="btns">
+      <button class="act" id="camIso">📐 标准透视</button>
+      <button class="act" id="camBack">🔌 背面 XT60 走线</button>
+      <button class="act" id="camTop">🧭 俯视强弱电分区</button>
+      <button class="act" id="camBot">🔩 底面安装与风槽</button>
+    </div>
+
+    <div class="section-title">可见性与透视</div>
+    <label class="chk"><input id="xray" type="checkbox">外壳半透明透视（X-Ray 看内部隔离墙）</label>
+    <label class="chk"><input id="showRack" type="checkbox" checked>显示 WifiRack v5.3 整机（1:1 真实比例）</label>
+    <label class="chk" id="dockChkWrap"><input id="showDock" type="checkbox" checked>显示桌底 45° 燕尾快挂滑轨</label>
+    <label class="chk"><input id="showPsu" type="checkbox" checked>显示 LRS-100-5 电源本体与强/弱电线</label>
+    <label class="chk"><input id="showAir" type="checkbox" checked>显示散热风道示意（蓝=冷风 / 橙=热风）</label>
+
+    <div class="legend">
+      <span><i class="dot" style="background:#cbd5e1;border:1px solid #94a3b8"></i>LRS-100-5 铝壳</span>
+      <span><i class="dot" style="background:#1e293b"></i>220V AC 三芯进线</span>
+      <span><i class="dot" style="background:#dc2626"></i>5.2V 16AWG 正极</span>
+      <span><i class="dot" style="background:#eab308"></i>背板 XT60 / 电位器</span>
+      <span><i class="dot" style="background:#0ea5e9"></i>4010 室温进冷风</span>
+      <span><i class="dot" style="background:#f97316"></i>电源水平排热风</span>
+    </div>
+
+    <div class="card" id="filesCard" style="margin-top:12px;"></div>
+
+    <div class="warn">
+      <b>⚠️ 开打前实测核对：</b>明纬官方 LRS-100-5 为 <code>129×97×30 mm</code>，但平替批次偶有 ±1 mm 或外壳长度差异。决定方案后，先拿直尺核对一下手头电源的三围，确认一致就能直接丢进 Bambu Studio 0 支撑开打！
+    </div>
+  </aside>
+
+  <main>
+    <canvas id="view"></canvas>
+    <div id="topbar">
+      <div class="pill" id="modePill">方案 B · 下置一体电源底座（与 WifiRack v5.3 双层堆叠）</div>
+      <div class="pill" id="sizePill">252.0 × 134.0 × 43.0 mm</div>
+    </div>
+    <div id="hud">左键旋转 · 滚轮缩放 · 右键平移 · 拖动「爆炸拆解」或勾选「半透明透视」查看 220V 强弱电隔离墙与冷热风道</div>
+  </main>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="lrs100-psu-demo-data.js"></script>
+<script>
+(() => {
+  const D = window.LRS_PSU_DEMO;
+  if (!D) {
+    document.body.innerHTML = "<div style='padding:24px;font-family:sans-serif'>缺少 <code>lrs100-psu-demo-data.js</code>，请先在 <code>cad/</code> 目录运行 <code>uv run python lrs100_psu_demo.py</code></div>";
+    return;
+  }
+
+  const decode = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+  const geomOf = key => {
+    const s = D.geoms[key];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(decode(s.pos)), 3));
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(decode(s.idx)), 1));
+    g.computeVertexNormals();
+    return g;
+  };
+
+  const canvas = document.getElementById("view");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xeef2f6);
+
+  const camera = new THREE.PerspectiveCamera(38, 1, 1, 3000);
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+
+  // 柔和工业摄影棚布光
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.92));
+  const dl1 = new THREE.DirectionalLight(0xffffff, 0.90);
+  dl1.position.set(220, 340, 260);
+  scene.add(dl1);
+  const dl2 = new THREE.DirectionalLight(0xdbeafe, 0.48);
+  dl2.position.set(-260, 140, -190);
+  scene.add(dl2);
+  const dl3 = new THREE.DirectionalLight(0xfff7ed, 0.25);
+  dl3.position.set(40, -180, 120);
+  scene.add(dl3);
+
+  // 桌面参考网格
+  const grid = new THREE.GridHelper(560, 28, 0xcbd5e1, 0xdfe6ee);
+  grid.position.y = 0;
+  scene.add(grid);
+
+  const mkMat = (color, opts = {}) => new THREE.MeshStandardMaterial({
+    color,
+    roughness: opts.roughness ?? 0.52,
+    metalness: opts.metalness ?? 0.08,
+    emissive: opts.emissive ?? 0x000000,
+    emissiveIntensity: opts.emissiveIntensity ?? 0,
+    transparent: !!opts.transparent,
+    opacity: opts.opacity ?? 1,
+    depthWrite: opts.depthWrite ?? true,
+    side: opts.side ?? THREE.FrontSide,
+  });
+
+  // 材质体系
+  const shellBodyMat = mkMat(0x2f3640, { roughness: 0.56, metalness: 0.06 });
+  const shellLidMat  = mkMat(0x475569, { roughness: 0.46, metalness: 0.08 });
+  const dockMat      = mkMat(0x64748b, { roughness: 0.44, metalness: 0.14 });
+  const psuAlMat     = mkMat(0xcbd5e1, { roughness: 0.34, metalness: 0.72 });
+  const psuTermMat   = mkMat(0x1e293b, { roughness: 0.65, metalness: 0.05 });
+  const screwMat     = mkMat(0xe2e8f0, { roughness: 0.22, metalness: 0.85 });
+  const ledMat       = mkMat(0x22c55e, { roughness: 0.2, emissive: 0x22c55e, emissiveIntensity: 0.9 });
+  const potMat       = mkMat(0xf59e0b, { roughness: 0.45 });
+  const acCableMat   = mkMat(0x1f2937, { roughness: 0.72 });
+  const dcRedMat     = mkMat(0xdc2626, { roughness: 0.52 });
+  const dcBlkMat     = mkMat(0x111827, { roughness: 0.60 });
+  const xt60Yellow   = mkMat(0xeab308, { roughness: 0.36, metalness: 0.25 });
+  const xt60BootMat  = mkMat(0x1e293b, { roughness: 0.55 });
+  const rackWhiteMat = mkMat(0xf4f6f8, { roughness: 0.48, metalness: 0.04 });
+  const rackCharMat  = mkMat(0x2d343d, { roughness: 0.58, metalness: 0.06 });
+  const tpuFootMat   = mkMat(0x181c20, { roughness: 0.82 });
+  const oledMat      = mkMat(0x090d14, { roughness: 0.12, metalness: 0.35 });
+  const rockerMat    = mkMat(0xdc2626, { roughness: 0.38 });
+  const wifiProMat   = mkMat(0x3e5573, { roughness: 0.42, metalness: 0.12 });
+  const wifiNewMat   = mkMat(0xe2e8f0, { roughness: 0.38, metalness: 0.10 });
+  const ukeyMat      = mkMat(0xdbe2ea, { roughness: 0.30, metalness: 0.25 });
+
+  // CAD Z-up -> Three Y-up 根坐标转换容器
+  // 在 CAD 坐标中：X 向右，Y 向后，Z 向上；绕 X 旋转 -90° 后：X->X, Y->-Z, Z->Y
+  function makeCadGroup(cx, cy, zGround) {
+    const g = new THREE.Group();
+    g.rotation.x = -Math.PI / 2;
+    g.position.set(-cx, -zGround, cy);
+    return g;
+  }
+
+  function buildRackGroup() {
+    const g = new THREE.Group();
+    g.add(
+      new THREE.Mesh(geomOf("rack_white"), rackWhiteMat),
+      new THREE.Mesh(geomOf("rack_charcoal"), rackCharMat),
+      new THREE.Mesh(geomOf("rack_feet"), tpuFootMat),
+      new THREE.Mesh(geomOf("rack_oled"), oledMat),
+      new THREE.Mesh(geomOf("rack_xt60"), xt60Yellow),
+      new THREE.Mesh(geomOf("rack_rocker"), rockerMat),
+      new THREE.Mesh(geomOf("rack_wifi_pro"), wifiProMat),
+      new THREE.Mesh(geomOf("rack_wifi_new"), wifiNewMat),
+      new THREE.Mesh(geomOf("rack_ukeys"), ukeyMat),
+    );
+    return g;
+  }
+
+  // 优雅 3D 箭头辅助构建器（CAD Z-up 坐标系内）
+  function makeAirArrow(p0, p1, colorHex) {
+    const v0 = new THREE.Vector3(...p0);
+    const v1 = new THREE.Vector3(...p1);
+    const dir = new THREE.Vector3().subVectors(v1, v0);
+    const len = dir.length();
+    const g = new THREE.Group();
+    const mat = mkMat(colorHex, { roughness: 0.35, transparent: true, opacity: 0.86 });
+    const shaftLen = Math.max(2, len - 9);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, shaftLen, 10), mat);
+    shaft.position.y = shaftLen / 2;
+    const head = new THREE.Mesh(new THREE.ConeGeometry(4.2, 10, 12), mat);
+    head.position.y = shaftLen + 5;
+    g.add(shaft, head);
+    g.position.copy(v0);
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    return g;
+  }
+
+  // ======================== 场景 B：下置一体电源底座 ========================
+  const B_META = D.meta.optB;
+  const sceneB = makeCadGroup(B_META.W / 2, (B_META.y0 + B_META.y1) / 2, B_META.botZ);
+  scene.add(sceneB);
+
+  const bBodyMesh = new THREE.Mesh(geomOf("b_body"), shellBodyMat);
+  const bFeetMesh = new THREE.Mesh(geomOf("b_feet"), tpuFootMat);
+  const bDeckMesh = new THREE.Mesh(geomOf("b_deck"), shellLidMat);
+
+  const bPsuWrap = new THREE.Group();
+  bPsuWrap.add(
+    new THREE.Mesh(geomOf("b_psu_shell"), psuAlMat),
+    new THREE.Mesh(geomOf("b_psu_term"), psuTermMat),
+    new THREE.Mesh(geomOf("b_psu_screws"), screwMat),
+    new THREE.Mesh(geomOf("b_psu_led"), ledMat),
+    new THREE.Mesh(geomOf("b_psu_pot"), potMat),
+  );
+  const bCableWrap = new THREE.Group();
+  bCableWrap.add(
+    new THREE.Mesh(geomOf("b_ac_cable"), acCableMat),
+    new THREE.Mesh(geomOf("b_dc_red"), dcRedMat),
+    new THREE.Mesh(geomOf("b_dc_blk"), dcBlkMat),
+    new THREE.Mesh(geomOf("b_xt60_f"), xt60BootMat),
+  );
+  const bRackWrap = buildRackGroup();
+
+  // 方案 B 风道箭头：蓝=前向 4010 冷风直入上方风扇；橙=底舱电源水平向外排散热风
+  const bAirGroup = new THREE.Group();
+  for (const fx of [96, 196]) {
+    bAirGroup.add(makeAirArrow([fx, -54, -22], [fx, -18, -22], 0x0ea5e9));
+    bAirGroup.add(makeAirArrow([fx, -12, -22], [fx, 14, -22], 0x0ea5e9));
+    bAirGroup.add(makeAirArrow([fx, 14, -22], [fx, 14, -4], 0x0284c7));
+  }
+  // 底座热风水平从右侧与后侧百叶排走
+  bAirGroup.add(
+    makeAirArrow([244, 15, -46], [282, 15, -46], 0xf97316),
+    makeAirArrow([244, 60, -46], [282, 60, -46], 0xf97316),
+    makeAirArrow([150, 102, -46], [150, 140, -46], 0xf97316),
+    makeAirArrow([205, 102, -46], [205, 140, -46], 0xf97316),
+  );
+
+  sceneB.add(bBodyMesh, bFeetMesh, bDeckMesh, bPsuWrap, bCableWrap, bRackWrap, bAirGroup);
+
+  // ======================== 场景 A：外置防触电盒 + 桌底快挂 ========================
+  const A_META = D.meta.optA;
+  const sceneA = makeCadGroup(A_META.L / 2, A_META.W / 2, 0);
+  scene.add(sceneA);
+
+  const aSlideGroup = new THREE.Group();
+  const aBodyMesh = new THREE.Mesh(geomOf("a_body"), shellBodyMat);
+  const aLidMesh  = new THREE.Mesh(geomOf("a_lid"), shellLidMat);
+  const aPsuWrap  = new THREE.Group();
+  aPsuWrap.add(
+    new THREE.Mesh(geomOf("a_psu_shell"), psuAlMat),
+    new THREE.Mesh(geomOf("a_psu_term"), psuTermMat),
+    new THREE.Mesh(geomOf("a_psu_screws"), screwMat),
+    new THREE.Mesh(geomOf("a_psu_led"), ledMat),
+    new THREE.Mesh(geomOf("a_psu_pot"), potMat),
+  );
+  const aCableWrap = new THREE.Group();
+  aCableWrap.add(
+    new THREE.Mesh(geomOf("a_ac_cable"), acCableMat),
+    new THREE.Mesh(geomOf("a_dc_red"), dcRedMat),
+    new THREE.Mesh(geomOf("a_dc_blk"), dcBlkMat),
+  );
+  aSlideGroup.add(aBodyMesh, aLidMesh, aPsuWrap, aCableWrap);
+
+  const aDockMesh = new THREE.Mesh(geomOf("a_dock"), dockMat);
+  // 桌底半透明木桌板提示薄片（位于 dock 顶面 Z=43..48，半透明示意桌下吊装！）
+  const deskSlab = new THREE.Mesh(
+    new THREE.BoxGeometry(240, 185, 8),
+    mkMat(0xd6bfa3, { roughness: 0.78, transparent: true, opacity: 0.32, depthWrite: false })
+  );
+  deskSlab.position.set(A_META.L / 2, A_META.W / 2, A_META.H + 9.0);
+  const aDockWrap = new THREE.Group();
+  aDockWrap.add(aDockMesh, deskSlab);
+
+  // 方案 A 旁边的 WifiRack v5.3 1:1 尺寸对比整机 (摆放在右侧，底脚贴地 Z=0，Y 居中对齐!)
+  const aRackWrap = buildRackGroup();
+  aRackWrap.position.set(A_META.L + 42, +13, 26.0);
+
+  // 方案 A 风道示意：跟随电源盒本体一起滑动（底/侧进风 -> 顶/右散热格栅自然对流）
+  const aAirGroup = new THREE.Group();
+  aAirGroup.add(
+    makeAirArrow([96, -24, 15], [96, 2, 15], 0x0ea5e9),
+    makeAirArrow([136, -24, 15], [136, 2, 15], 0x0ea5e9),
+    makeAirArrow([96, 54, 34], [96, 54, 62], 0xf97316),
+    makeAirArrow([136, 54, 34], [136, 54, 62], 0xf97316),
+    makeAirArrow([166, 54, 17], [198, 54, 17], 0xf97316),
+  );
+  aSlideGroup.add(aAirGroup);
+
+  sceneA.add(aSlideGroup, aDockWrap, aRackWrap);
+
+  // ======================== 相机丝滑插值系统 ========================
+  let camAnim = null;
+  function flyTo(pos, target) {
+    controls.enableDamping = false;
+    camAnim = {
+      t0: performance.now(),
+      dur: 420,
+      p0: camera.position.clone(),
+      p1: new THREE.Vector3(...pos),
+      c0: controls.target.clone(),
+      c1: new THREE.Vector3(...target),
+    };
+  }
+
+  function getPreset(mode, name) {
+    if (mode === "B") {
+      const map = {
+        iso:  [[390, 290, 445], [8, 86, 0]],
+        back: [[-310, 220, -455], [-18, 72, 0]],
+        top:  [[0, 620, 105], [0, 28, 0]],
+        bot:  [[270, -340, 340], [0, 18, 0]],
+      };
+      return map[name];
+    }
+    const withRack = showRackEl && showRackEl.checked;
+    const mapA = withRack ? {
+      iso:  [[95, 340, 775], [95, 48, 0]],
+      back: [[70, 275, -720], [95, 46, 0]],
+      top:  [[105, 810, 110], [105, 20, 0]],
+      bot:  [[75, -430, 560], [95, 20, 0]],
+    } : {
+      iso:  [[-295, 240, 415], [-42, 22, 0]],
+      back: [[-335, 195, -345], [-42, 22, 0]],
+      top:  [[-42, 470, 70], [-42, 18, 0]],
+      bot:  [[-205, -310, 310], [-42, 18, 0]],
+    };
+    return mapA[name];
+  }
+
+  // ======================== UI 文案与数据 ========================
+  const MODE_INFO = {
+    B: {
+      pill: "方案 B · 下置一体电源底座（与 WifiRack v5.3 双层堆叠）",
+      size: `${B_META.W.toFixed(1)} × ${B_META.D.toFixed(1)} × ${B_META.H.toFixed(1)} mm (+${B_META.totalAddedH} mm 整机增高)`,
+      metrics: [
+        { v: "0 改动", k: "现有 v5.3 打印件" },
+        { v: "+44.5 mm", k: "总高度增量" },
+        { v: "~295 g", k: "2 件 PETG 零支撑" },
+      ],
+      desc: "<b>双层工作站合体形态：</b>完全不动已定型的 WifiRack v5.3，整机 4 颗 TPU 脚垫直接落入底座顶面 <code>Ø13.2×2.5 mm</code> 定位沉窝。<br>• <b>冷热风彻底隔离：</b>实心隔热顶板 + 两条前向 <code>8.5×52 mm</code> 冷风导流槽专供上方两颗 4010 风扇；电源热风在底舱水平从右/后百叶排散。<br>• <b>极简背面短线：</b>220V 独立封闭隔离舱居中后出；5.2V 16AWG 从左侧 <code>X=16.5 mm</code> 直出仅 ~6 cm 短弧线插进背板 XT60！",
+      files: "<b>方案 B 打印件（<code>cad/out-lrs100-psu-demo/</code>）：</b><br>• <code>psu_b_body.stl</code>（下箱体 · 252×134×37 mm · 底面贴床 0 支撑）<br>• <code>psu_b_top_deck.stl</code>（隔热冷风顶板 · 252×134×5.9 mm · 平面贴床 0 支撑）<br><span style='color:#64748b'>在 Bambu X2D 上与底板同样转 90° 沿 Y 轴摆放；需 6× M3 热熔螺母 + 6× M3×8 沉头螺丝 + 4 颗薄防滑脚垫。</span>",
+    },
+    A: {
+      pill: "方案 A · 极简外置防触电电源盒 + 桌底 45° 快挂滑轨",
+      size: `${A_META.L.toFixed(1)} × ${A_META.W.toFixed(1)} × ${A_META.H.toFixed(1)} mm`,
+      metrics: [
+        { v: "0 mm", k: "WifiRack 增高" },
+        { v: "桌底隐形", k: "支持 2 秒滑出" },
+        { v: "~182 g", k: "含挂架 3 件零支撑" },
+      ],
+      desc: "<b>外置安全黑砖 / 桌底全隐形：</b>桌面保持 WifiRack 原始低重心，大电源独立收纳保护。<br>• <b>220V 严密防触电：</b>28 mm 封闭接线舱 + 3 mm 强弱电绝缘隔墙 + 双扎带防拉桥 + 顶部实心端子盖，并精准留出 <code>+V ADJ</code> 调压孔与绿 LED 观察孔。<br>• <b>桌角/桌底两用：</b>侧壁内嵌 45° 燕尾快挂滑槽，平放桌面齐平无凸耳；装上桌底滑轨后往桌板下一推就彻底隐形！",
+      files: "<b>方案 A 打印件（<code>cad/out-lrs100-psu-demo/</code>）：</b><br>• <code>psu_a_body.stl</code>（主体盒 · 172.6×108.2×38 mm · 底面贴床 0 支撑）<br>• <code>psu_a_lid.stl</code>（散热/防触电顶盖 · 顶面贴床 0 支撑）<br>• <code>psu_a_desk_dock.stl</code>（可选桌底燕尾滑轨 · 顶面贴床 0 支撑）<br><span style='color:#64748b'>3 件可同盘一锅在 X2D 一次打完；需 4× M3 热熔螺母 + 4× M3×8 沉头螺丝。</span>",
+    },
+  };
+
+  let curMode = "B";
+  const expEl = document.getElementById("explode");
+  const slideEl = document.getElementById("slide");
+  const xrayEl = document.getElementById("xray");
+  const showRackEl = document.getElementById("showRack");
+  const showDockEl = document.getElementById("showDock");
+  const showPsuEl = document.getElementById("showPsu");
+  const showAirEl = document.getElementById("showAir");
+
+  function update() {
+    const ex = parseFloat(expEl.value) / 100;
+    const sl = parseFloat(slideEl.value);
+    document.getElementById("expOut").textContent = Math.round(ex * 100) + "%";
+    document.getElementById("slideOut").textContent = Math.round(sl) + " mm";
+
+    sceneB.visible = (curMode === "B");
+    sceneA.visible = (curMode === "A");
+
+    // 方案 B 爆炸拆解动画
+    bDeckMesh.position.set(0, 0, ex * 46);
+    bPsuWrap.position.set(0, 0, ex * 20);
+    bCableWrap.position.set(0, 0, ex * 10);
+    bRackWrap.position.set(0, 0, ex * 105);
+    bFeetMesh.position.set(0, 0, -ex * 12);
+    bRackWrap.visible = showRackEl.checked;
+    bPsuWrap.visible = showPsuEl.checked;
+    bCableWrap.visible = showPsuEl.checked;
+    bAirGroup.visible = showAirEl.checked;
+
+    // 方案 A 滑轨抽出 + 爆炸拆解动画
+    aSlideGroup.position.set(-sl, 0, 0);
+    aLidMesh.position.set(0, 0, ex * 42);
+    aPsuWrap.position.set(0, 0, ex * 16);
+    aCableWrap.position.set(0, 0, ex * 10);
+    aDockWrap.position.set(0, 0, ex * 78);
+    aDockWrap.visible = showDockEl.checked;
+    aRackWrap.visible = showRackEl.checked;
+    aPsuWrap.visible = showPsuEl.checked;
+    aCableWrap.visible = showPsuEl.checked;
+    aAirGroup.visible = showAirEl.checked;
+
+    // X-Ray 半透明透视
+    const xr = xrayEl.checked;
+    shellBodyMat.transparent = xr;
+    shellBodyMat.opacity = xr ? 0.30 : 1.0;
+    shellBodyMat.depthWrite = !xr;
+    shellLidMat.transparent = xr;
+    shellLidMat.opacity = xr ? 0.36 : 1.0;
+    shellLidMat.depthWrite = !xr;
+    dockMat.transparent = xr;
+    dockMat.opacity = xr ? 0.42 : 1.0;
+    dockMat.depthWrite = !xr;
+  }
+
+  function setMode(m) {
+    curMode = m;
+    document.getElementById("tabB").classList.toggle("active", m === "B");
+    document.getElementById("tabA").classList.toggle("active", m === "A");
+    document.getElementById("slideWrap").style.display = (m === "A") ? "block" : "none";
+    document.getElementById("dockChkWrap").style.display = (m === "A") ? "flex" : "none";
+
+    const info = MODE_INFO[m];
+    document.getElementById("modePill").textContent = info.pill;
+    document.getElementById("sizePill").textContent = info.size;
+    document.getElementById("desc").innerHTML = info.desc;
+    document.getElementById("filesCard").innerHTML = info.files;
+    document.getElementById("metrics").innerHTML = info.metrics
+      .map(x => `<div class="metric"><div class="v">${x.v}</div><div class="k">${x.k}</div></div>`)
+      .join("");
+
+    update();
+    const [p, t] = getPreset(m, "iso");
+    flyTo(p, t);
+  }
+
+  document.getElementById("tabB").onclick = () => setMode("B");
+  document.getElementById("tabA").onclick = () => setMode("A");
+  document.getElementById("btnDockIn").onclick = () => { slideEl.value = 0; update(); };
+  document.getElementById("btnDockOut").onclick = () => { slideEl.value = 115; update(); };
+  document.getElementById("camIso").onclick  = () => flyTo(...getPreset(curMode, "iso"));
+  document.getElementById("camBack").onclick = () => flyTo(...getPreset(curMode, "back"));
+  document.getElementById("camTop").onclick  = () => flyTo(...getPreset(curMode, "top"));
+  document.getElementById("camBot").onclick  = () => flyTo(...getPreset(curMode, "bot"));
+
+  [expEl, slideEl, xrayEl, showRackEl, showDockEl, showPsuEl, showAirEl].forEach(el =>
+    el.addEventListener("input", update)
+  );
+  showRackEl.addEventListener("change", () => {
+    if (curMode === "A") flyTo(...getPreset("A", "iso"));
+  });
+
+  function resize() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    camera.aspect = r.width / Math.max(1, r.height);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  // 初始化位置（不做初始动画）
+  setMode("B");
+  const [initP, initT] = getPreset("B", "iso");
+  camera.position.set(...initP);
+  controls.target.set(...initT);
+  controls.enableDamping = true;
+  controls.update();
+  camAnim = null;
+
+  (function loop(now) {
+    requestAnimationFrame(loop);
+    if (camAnim) {
+      const k = Math.min(1, (now - camAnim.t0) / camAnim.dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      camera.position.lerpVectors(camAnim.p0, camAnim.p1, e);
+      controls.target.lerpVectors(camAnim.c0, camAnim.c1, e);
+      if (k >= 1) {
+        camAnim = null;
+        controls.enableDamping = true;
+      }
+    }
+    controls.update();
+    renderer.render(scene, camera);
+  })(performance.now());
+})();
+</script>
+</body>
+</html>

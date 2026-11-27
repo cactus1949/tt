@@ -489,7 +489,7 @@ def _arched_slot_profile(cx: float, y0: float, y1: float, half_mid: float, half_
     return Polygon(*pts, align=None)
 
 
-def slots_body():
+def slots_body(with_foolproof_groove: bool = True):
     """右侧 6 槽纯方正主体 (X = 46.2..252.0，纯平底面 Z=0，100% 真正零支撑 + X2D 45° 工业倒角与真放样槽口！)。"""
     x_left = SIDE_W + SEAM_GAP  # 46.2mm，留 0.20mm 装配公差不与侧仓硬碰!
     # 1. 核心槽体段 (Y = -6.8 .. 64.74, Z = 0..85)：先给外露右顶棱 C1.5、右底棱 C0.5、左接缝顶/底棱 C0.4
@@ -540,8 +540,9 @@ def slots_body():
             c, Y_SLOT_FRONT - 1.6, Y_SLOT_BACK + 1.6, half_mid=11.70, half_end=10.80, corner_r=4.8
         )
         body -= loft([flare_bot, flare_top], ruled=True)
-        # 槽口左侧 (-X 黑灯条侧) 圆端防呆凹刻标识 (留足 0.8mm 平面过渡不碰喇叭口)
-        body -= rbox_z(c - 13.7, c - 12.3, 14.0, Y_SLOT_BACK - 14.0, BODY_TOP_Z - 0.9, BODY_TOP_Z + 1.0, 0.65)
+        # 槽口左侧 (-X 黑灯条侧) 圆端防呆凹刻标识 (v4.1 可选取消防积灰!)
+        if with_foolproof_groove:
+            body -= rbox_z(c - 13.7, c - 12.3, 14.0, Y_SLOT_BACK - 14.0, BODY_TOP_Z - 0.9, BODY_TOP_Z + 1.0, 0.65)
 
         # 2. 【主动散热风道】双侧圆端跑道吹风槽 + 中心双圆角孔承托筋 (Y=4.5..35.5，设备坐底保持 >70% 有效吹风!)
         for sgn in (-1, 1):
@@ -887,11 +888,11 @@ def plunger_spring():
 
 
 def eccentric_cam():
-    """真实 MG90S (21T Ø4.85mm) 舵盘底嵌式阿基米德螺线渐进凸轮 (2° 精平滑 + 双面 C0.5 倒角 + 梯形舵盘臂槽，顶面贴床零支撑！)：
-    - 中心 Ø7.6mm 通孔完整容纳 MG90S 舵盘花键套筒；
-    - 底面 1.95mm 深梯形舵盘臂嵌槽 (根宽 5.2mm → 端宽 4.2mm，朝向 148° 最厚凸轮瓣)，免修锉直装原装锥形单臂舵盘且全周残壁 ≥1.69mm；
-    - 顶/底外缘双面 C0.5 45° 倒角消除首层象脚，确保外轮廓按压半径精度与顺滑度；
-    - 舵盘底面与凸轮底面完全齐平 (0mm 额外厚塑料)，MG90S 原装中心螺丝直达花键轴满扣锁死！
+    """真实 MG90S 黑色带加强筋单叶舵盘 (21T Ø4.85mm) 底嵌式阿基米德螺线渐进凸轮 (平顶贴床槽口朝上 0 桥接！)：
+    - 实测适配：圆头 Ø7.0±0.5mm / 高 ~5.0mm / 与圆头相切过渡的宽臂根 6.5±0.5mm / 含加强筋厚 ~3.0mm；
+    - 中心 Ø7.8mm 通孔 + 0.4mm 导入倒角，轻松套入黑色舵盘圆头；
+    - 底面 3.2mm 深「圆头相切宽槽」(根宽 7.4mm → 端宽 6.56mm，伸至离圆心 6.5mm 圆角收口)，剪短至第 1 小孔前缘即可无修锉直插；
+    - 全周残壁 ≥1.73mm + 顶部 2.0mm 完整连续实心环，原装中心螺丝直达花键轴满扣锁死！
     """
     pts = []
     for deg in range(0, 360, 2):
@@ -904,28 +905,32 @@ def eccentric_cam():
             r = CAM_R_MIN
         ang = math.radians(-90.0 + deg)
         pts.append((r * math.cos(ang), r * math.sin(ang)))
-    z_half = CAM_H / 2.0  # 2.3 mm -> Z = -2.3 .. +2.3
+    z_half = CAM_H / 2.0  # 2.6 mm -> Z = -2.6 .. +2.6
     c = Pos(0, 0, -z_half) * extrude(Polygon(*pts, align=None), amount=CAM_H)
-    # 顶底外轮廓 C0.5 45° 防象脚顺滑倒角 (顶面贴床 0 悬垂!)
+    # 顶底外轮廓 C0.5 45° 防象脚顺滑倒角 (平顶贴床 0 悬垂!)
     c = chamfer([e for e in c.edges() if abs(e.center().Z) > z_half - 0.1], 0.5)
-    # 中心通孔 Ø7.6mm + 舵盘嵌入口 0.4mm 导入倒角
-    c -= cyl_z(0, 0, -z_half - 0.5, 3.80, CAM_H + 1.0)
-    c -= cone_z(0, 0, -z_half - 0.1, 4.30, 3.80, 0.5)
-    # 底面 1.95mm 深梯形单臂舵盘嵌槽，沿 148° 厚瓣方向 (ang = -90 + 148 = +58°) 开槽，适配真实锥形舵盘颈部，残壁 ≥1.69mm!
+    # 中心通孔 Ø7.8mm + 舵盘嵌入口 0.4mm 导入倒角
+    c -= cyl_z(0, 0, -z_half - 0.5, 3.90, CAM_H + 1.0)
+    c -= cone_z(0, 0, -z_half - 0.1, 4.30, 3.90, 0.5)
+    # 底面 3.2mm 深「与圆头相切」单臂舵盘宽槽 (根宽 7.4mm -> x=5.3 处 6.56mm -> x=6.5 圆角收口)，沿 148° 厚瓣方向开槽，残壁 ≥1.73mm!
     arm_ang = -90.0 + CAM_ARM_DEG  # +58.0°
-    trap_poly = Polygon((-2.0, -2.60), (3.5, -2.60), (6.9, -2.10), (6.9, 2.10), (3.5, 2.60), (-2.0, 2.60), align=None)
-    arm_slot = Rot(0, 0, arm_ang) * Pos(0, 0, -z_half - 0.2) * extrude(trap_poly, amount=2.15)
+    tan_poly = Polygon(
+        (0.0, -3.70), (5.30, -3.28), (6.15, -3.00), (6.50, -2.10),
+        (6.50, 2.10), (6.15, 3.00), (5.30, 3.28), (0.0, 3.70),
+        align=None,
+    )
+    arm_slot = Rot(0, 0, arm_ang) * Pos(0, 0, -z_half - 0.2) * extrude(tan_poly, amount=3.40)
     c -= arm_slot
     return c
 
 
 def cam_horn():
-    """真实尺寸 MG90S (21T Ø4.85) 原装单臂舵盘 (花键套筒 Ø7.2×4.2mm + 剪短至 6.6mm 的锥形臂杆，从底面齐平嵌入凸轮！)。"""
+    """真实尺寸 MG90S (21T Ø4.85) 黑色带加强筋单叶舵盘 (圆头 Ø7.1×4.8mm + 剪短至第 1 小孔前 6.2mm 的相切宽臂，齐平底嵌进凸轮！)。"""
     z_half = CAM_H / 2.0
     arm_ang = -90.0 + CAM_ARM_DEG
-    hub = cyl_z(0, 0, -z_half, 3.60, 4.20) - cyl_z(0, 0, -z_half + 1.1, SV_SHAFT_DIA / 2.0, 3.5) - cyl_z(0, 0, -z_half - 0.2, 1.25, 2.0)
-    arm_poly = Polygon((-1.8, -2.35), (3.5, -2.35), (6.6, -1.90), (6.6, 1.90), (3.5, 2.35), (-1.8, 2.35), align=None)
-    arm = Rot(0, 0, arm_ang) * Pos(0, 0, -z_half) * extrude(arm_poly, amount=1.65)
+    hub = cyl_z(0, 0, -z_half, 3.55, 4.80) - cyl_z(0, 0, -z_half + 1.2, SV_SHAFT_DIA / 2.0, 3.8) - cyl_z(0, 0, -z_half - 0.2, 1.25, 2.0)
+    arm_poly = Polygon((0.0, -3.35), (5.10, -2.95), (6.00, -2.50), (6.00, 2.50), (5.10, 2.95), (0.0, 3.35), align=None)
+    arm = Rot(0, 0, arm_ang) * Pos(0, 0, -z_half) * extrude(arm_poly, amount=2.60)
     return hub + arm
 
 
@@ -1348,14 +1353,14 @@ def ws2812b_led_pcbs():
 
 
 # ======================== 单槽快速试打验证件 (强烈建议先打 1 槽实测再打 6 槽!) ========================
-def single_slot_test_parts():
+def single_slot_test_parts(with_foolproof_groove: bool = True):
     """截取第 1 槽 (X = 46.2..86.5，宽 40.3mm，完整包含 1 套前/后燕尾滑轨+按压锁扣 + 1 组舵机双孔!) 生成 1:1 单槽验证套件！"""
     x0, x1 = SIDE_W + SEAM_GAP, slot_cx(0) + PITCH / 2 + 6.5  # 46.2 .. 86.5 mm (完整容纳前/后燕尾立柱 76.7 / 78.0!)
     cut_box = B(x0 - 1.0, x1, Y_FRONT - 2.0, Y_BACK + 2.0, -PLENUM_H - 2.0, BODY_TOP_Z + 2.0)
     rail_z0 = SERVO_RAIL_TOP_Z - RAIL_T
 
     # 1. 单槽主体 (补封右侧壁 + 右端舵机梁托墩，确保单槽舵机梁两端稳固支撑；完整保留左侧前后燕尾+弹片锁扣立柱!)
-    t_body = (slots_body() & cut_box) + B(x1 - 2.5, x1, Y_FRONT_INNER, Y_BACK_INNER, 0.0, 3.2)
+    t_body = (slots_body(with_foolproof_groove=with_foolproof_groove) & cut_box) + B(x1 - 2.5, x1, Y_FRONT_INNER, Y_BACK_INNER, 0.0, 3.2)
     t_body += B(x1 - 2.5, x1, Y_FRONT_WALL, Y_CAM_WALL, 0.0, BODY_TOP_Z)
     t_body += B(x1 - 5.5, x1, 75.0, Y_BACK_INNER, 3.0, rail_z0)
 

@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WifiRack · 两段式机械快拆</title>
+<style>
+  :root{color-scheme:dark;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#0d141e;color:#f1f5fc;--muted:#a9b9ce;--border:#2b3a51;--blue:#65d8ed;--orange:#ffb36b;--green:#76dfb1}
+  *{box-sizing:border-box}
+  body{margin:0}
+  main{max-width:1450px;margin:auto;padding:clamp(18px,4vw,54px)}
+  header{margin-bottom:22px}
+  .brand{font:600 .84rem system-ui;letter-spacing:.10em;color:#8da6c2;margin:0 0 9px}
+  h1{font-size:clamp(1.9rem,4vw,3.25rem);line-height:1.12;margin:0 0 12px;font-weight:760;letter-spacing:-.035em}
+  header p:last-child{color:var(--muted);margin:0;font-size:1rem;line-height:1.6}
+  .workbench{display:grid;grid-template-columns:minmax(0,1fr) 320px;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:#141e2d}
+  .stage{min-width:0;position:relative;isolation:isolate;min-height:570px;overflow:hidden;background:radial-gradient(ellipse at 52% 42%,#263b54,#132030 72%)}
+  #view{position:absolute;inset:0;touch-action:none}
+  #view canvas{display:block;width:100%;height:100%;outline:none}
+  .views{position:absolute;z-index:2;top:15px;left:15px;display:flex;gap:6px}
+  button{font-family:inherit;font-size:.91rem;font-weight:650;cursor:pointer;line-height:1.25;color:inherit;background:#202e41;border:1px solid #40536d;border-radius:8px;padding:10px 12px}
+  button:hover:enabled{background:#2a3d58}
+  button:focus-visible,input:focus-visible{outline:2px solid #bcecfc;outline-offset:3px}
+  button:disabled{opacity:.46;cursor:default}
+  .views button{background:#172638ed;white-space:nowrap}
+  .views button[aria-pressed=true]{border-color:#88aeca;color:#c8efff}
+  .legend{position:absolute;left:15px;bottom:15px;display:flex;gap:7px 13px;flex-wrap:wrap;pointer-events:none;background:#122031e8;padding:8px 11px;border:1px solid #354960;border-radius:9px;font-size:.85rem;color:#e1ebf8}
+  .legend span{white-space:nowrap}
+  i{display:inline-block;width:.63em;height:.63em;border-radius:2px;background:var(--part);margin-right:6px}
+  .orbit-help{position:absolute;right:16px;bottom:16px;color:#b7c9dd;font-size:.82rem;pointer-events:none}
+  .panel{padding:22px;background:#182435;border-left:1px solid var(--border);min-width:0}
+  .state{background:#111b2a;border:1px solid #354963;border-radius:11px;padding:14px;margin-bottom:18px;min-height:103px}
+  .state strong{display:block;font-size:1.11rem;margin-bottom:6px}
+  .state p{margin:0;color:#b9c8db;font-size:.92rem;line-height:1.55}
+  .state[data-kind=locked] strong{color:var(--orange)}
+  .state[data-kind=clear] strong{color:var(--green)}
+  .state[data-kind=blocked] strong{color:#ff9c9a}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}
+  .actions button{min-height:43px}
+  #turn{background:#b6e6f4;color:#112331;border-color:#b6e6f4}
+  #turn:hover:enabled{background:#dcf5fc}
+  .angle{margin:3px 0 18px}
+  .angle label{display:flex;justify-content:space-between;gap:7px;font-size:.94rem}
+  output{font-variant-numeric:tabular-nums;color:#d8effa}
+  input[type=range]{accent-color:#a8dfef;width:100%;margin:9px 0 4px;cursor:ew-resize}
+  .phases{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+  .phases li{border:1px solid transparent;border-radius:8px;padding:8px 8px 8px 11px;color:#b5c3d6;font-size:.86rem;line-height:1.45}
+  .phases li[aria-current=step]{background:#223349;border-color:#49617b;color:#f1f7ff}
+  .phases strong{display:block;margin-bottom:1px;color:#edf3fa;font-size:.91rem}
+  .note{margin:15px 0 0;color:var(--muted);font-size:.86rem;line-height:1.55}
+  .failure{position:absolute;inset:0;display:grid;place-items:center;padding:22px;text-align:center;background:#142136}
+  [hidden]{display:none!important}
+  @media(max-width:900px){.workbench{grid-template-columns:minmax(0,1fr) 278px}.panel{padding:16px}.orbit-help{display:none}}
+  @media(max-width:690px){main{padding:16px}.workbench{display:block}.stage{min-height:clamp(360px,61vh,470px)}.panel{border-left:0;border-top:1px solid var(--border)}.views{left:10px;top:10px}.legend{left:10px;right:10px;bottom:10px;width:max-content;max-width:calc(100% - 20px);font-size:.8rem}.actions{margin-bottom:15px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">WifiRack / v5.3 单槽</p>
+    <h1>先退磁，再解锁</h1>
+    <p>合上扳手，锁舌先扣住机身，吸座再接合。打开时，吸座先直线退出，锁舌随后放行。</p>
+  </header>
+  <section class="workbench" aria-label="单槽机械快拆演示">
+    <div class="stage">
+      <div id="view" aria-label="可旋转的三维机械剖面"></div>
+      <div class="views" role="group" aria-label="观察角度">
+        <button id="iso" aria-pressed="true">斜视</button>
+        <button id="side" aria-pressed="false">侧面剖视</button>
+      </div>
+      <div class="legend" aria-label="零件颜色">
+        <span><i style="--part:#65d8ed"></i>磁吸滑车</span>
+        <span><i style="--part:#ffb36b"></i>锁舌与止挡肩</span>
+        <span><i style="--part:#678df8"></i>扳手与凸轮</span>
+      </div>
+      <div class="orbit-help">拖动旋转 · 滚轮缩放</div>
+      <div class="failure" id="failure" hidden></div>
+      <noscript><p class="failure">启用 JavaScript 后即可操作三维演示。</p></noscript>
+    </div>
+    <aside class="panel">
+      <div class="state" id="state" data-kind="locked" aria-live="polite" aria-atomic="true">
+        <strong id="status-title">已锁止 · 磁吸接合</strong>
+        <p id="status-detail">试一下直接上提，再打开扳手观察两段动作。</p>
+      </div>
+      <div class="actions" role="group" aria-label="操作演示">
+        <button id="turn">打开扳手</button>
+        <button id="lift">尝试上提</button>
+        <button id="lower" disabled>放回设备</button>
+        <button id="reset">复位</button>
+      </div>
+      <div class="angle">
+        <label for="angle">扳手角度 <output id="degrees" for="angle">0°</output></label>
+        <input type="range" id="angle" min="0" max="75" step="1" value="0" aria-label="扳手角度">
+      </div>
+      <ol class="phases" aria-label="打开扳手时的动作">
+        <li id="phase-locked" aria-current="step"><strong>闭合位置</strong>锁舌挡在外夹套的止挡肩上。</li>
+        <li id="phase-magnet"><strong>打开前段 · 磁吸滑车先退</strong>橙色锁舌保持原位，仍挡住上提。</li>
+        <li id="phase-latch"><strong>打开后段 · 锁舌让位</strong>滑车保持退开，锁舌退出上提路径。</li>
+        <li id="phase-clear"><strong>打开位置 · 垂直取机</strong>扳手停在打开位，无需一直按住。</li>
+      </ol>
+      <p class="note">行程为示意。锁舌、导轨、外夹套和扳手端位定位需实物验证。</p>
+    </aside>
+  </section>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script>
+(() => {
+  'use strict';
+  const get = id => document.getElementById(id);
+  const stage = get('view');
+  let renderer;
+  try {
+    THREE.ColorManagement.legacyMode = false;
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  } catch (error) {
+    get('failure').textContent = '三维视图需要可用的 WebGL。请用支持 WebGL 的浏览器打开。';
+    get('failure').hidden = false;
+    document.querySelectorAll('button, input').forEach(control => { control.disabled = true; });
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.02;
+  renderer.setClearAlpha(0);
+  stage.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-61, 61, 61, -61, 1, 750);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.enablePan = false;
+  controls.minZoom = .68;
+  controls.maxZoom = 3.2;
+  const v = (x,y,z) => new THREE.Vector3(x,y,z);
+  const target = v(3, 55, 13);
+  const views = { iso: v(177, 125, 135), side: v(210, 55, 13) };
+  let trackedLift=0;
+  let cutaway=false;
+  function setView(name) {
+    cutaway=name==='side';
+    camera.position.copy(views[name]);
+    controls.target.copy(target);
+    camera.position.y+=trackedLift;
+    controls.target.y+=trackedLift;
+    camera.zoom = 1;
+    camera.updateProjectionMatrix();
+    controls.update();
+    Object.keys(views).forEach(key => get(key).setAttribute('aria-pressed', String(key === name)));
+  }
+  setView('iso');
+  Object.keys(views).forEach(key => get(key).addEventListener('click', () => setView(key)));
+  controls.addEventListener('start', () => {
+    cutaway=false;
+    Object.keys(views).forEach(key => get(key).setAttribute('aria-pressed','false'));
+  });
+
+  scene.add(new THREE.HemisphereLight(0xd9edff, 0x687b9c, .94));
+  const keyLight = new THREE.DirectionalLight(0xfff1dd, .96);
+  keyLight.position.set(90,150,90);
+  scene.add(keyLight);
+  const rimLight = new THREE.DirectionalLight(0x94d8ff, .52);
+  rimLight.position.set(-85,120,-75);
+  scene.add(rimLight);
+  const grid = new THREE.GridHelper(220, 22, 0x46647d, 0x46647d);
+  grid.position.set(0,-.3,5);
+  grid.material.transparent = true;
+  grid.material.opacity = .18;
+  scene.add(grid);
+
+  const matte = (color, extra = {}) => new THREE.MeshStandardMaterial({color, roughness:.63, ...extra});
+  const mat = {
+    base: matte(0x455b76), rail: matte(0x728ca9, {metalness:.38}), device: matte(0x54688b),
+    screen: matte(0x192a49), cyan: matte(0x47c8e2), orange: matte(0xffa554),
+    blue: matte(0x4d73df), blueAlt: matte(0x8071d3), metal: matte(0xb7cee2,{metalness:.55}),
+    gold: matte(0xf4d784,{metalness:.32}), dark: matte(0x1f2c3d), light: matte(0x7ae7ae,{emissive:0x26a966,emissiveIntensity:.52})
+  };
+  function mesh(geometry, material, parent, x=0,y=0,z=0, outlined=false) {
+    const part = new THREE.Mesh(geometry, material);
+    part.position.set(x,y,z);
+    parent.add(part);
+    if (outlined) {
+      const edges = new THREE.EdgesGeometry(geometry, 28);
+      part.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({color:0xb7cded,transparent:true,opacity:.24})));
+    }
+    return part;
+  }
+  const box = (parent,x,y,z,w,h,d,m,edge=true) => mesh(new THREE.BoxGeometry(w,h,d),m,parent,x,y,z,edge);
+  function shaft(parent, x,y,z,length,r,m,axis) {
+    const part = mesh(new THREE.CylinderGeometry(r,r,length,24),m,parent,x,y,z);
+    if (axis === 'x') part.rotation.z = Math.PI/2;
+    if (axis === 'z') part.rotation.x = Math.PI/2;
+    return part;
+  }
+  function roundedShape(w,h,r) {
+    const x=-w/2,y=-h/2,s=new THREE.Shape();
+    s.moveTo(x+r,y);
+    s.lineTo(x+w-r,y); s.quadraticCurveTo(x+w,y,x+w,y+r);
+    s.lineTo(x+w,y+h-r); s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    s.lineTo(x+r,y+h); s.quadraticCurveTo(x,y+h,x,y+h-r);
+    s.lineTo(x,y+r); s.quadraticCurveTo(x,y,x+r,y);
+    return s;
+  }
+  function slab(parent,x,y,z,w,h,d,r,m,axis) {
+    const g = new THREE.ExtrudeGeometry(roundedShape(w,h,r), {depth:d, bevelEnabled:false, curveSegments:9});
+    g.translate(0,0,-d/2);
+    if (axis === 'x') g.rotateY(Math.PI/2);
+    return mesh(g,m,parent,x,y,z,true);
+  }
+
+  // Two fixed guide pairs take the axial travel. The enlarged section leaves their front ends visible.
+  box(scene, 0,2,-3,59,4,106,mat.base);
+  box(scene, -15,26,-16,4,46,58,mat.base);
+  box(scene, 0,23,-43,27,41,4,mat.base);
+  for (const x of [-8,8]) {
+    box(scene,x,5,-15,5,2,46,mat.rail);
+  }
+  box(scene, -10,22,36,4,34,4,mat.base);
+  box(scene, 31,26,38,4,46,5,mat.base);
+  box(scene, 15,12,38,36,4,5,mat.base);
+  for (const x of [-6,7]) shaft(scene,x,38,33.5,19,.87,mat.rail,'z');
+
+  const device = new THREE.Group();
+  scene.add(device);
+  slab(device,0,47,-14,48,82,18,6,mat.device,'x');
+  slab(device,9.15,66,-17,14,24,.6,2.3,mat.screen,'x');
+  for (let i=0;i<3;i++) shaft(device,9.57,69,-13-3*i,.6,.72,mat.light,'x');
+  // The collar is part of the device-side adapter. Its square shoulder lies below the lock tongue.
+  box(device,0,61,6,21,7.6,10,mat.dark);
+  for (const x of [-9.6,9.6]) box(device,x,61,2,1.2,7.6,17,mat.dark);
+  box(device,0,62.15,12,18,5.3,8,mat.orange);
+  slab(device,0,42,12,7.5,11,4,2,mat.dark);
+  slab(device,0,42,13.8,7,10,.7,2,mat.gold);
+
+  const magnet = new THREE.Group();
+  const latch = new THREE.Group();
+  scene.add(magnet,latch);
+  box(magnet,0,38,25,18,5,9,mat.cyan);
+  slab(magnet,0,42,19,11.5,20,10,2.8,mat.cyan);
+  slab(magnet,0,42,14.25,7.6,11,.8,2.3,mat.metal);
+  slab(magnet,0,42,13.99,4.8,7,.6,1.4,mat.dark);
+  for (let i=0;i<3;i++) shaft(magnet,0,40.3+1.7*i,13.62,.25,.42,mat.gold,'z');
+  box(magnet,9,42,25,18,2.5,3.4,mat.cyan);
+  shaft(magnet,19.9,42,25,6.2,1.08,mat.gold,'x');
+  box(latch,1,67,21,15,3,18,mat.orange);
+  box(latch,10,67,27,20,3,4,mat.orange);
+  shaft(latch,23,67,27,11,1.08,mat.gold,'x');
+  // Fixed guide roof reacts the vertical load. Its side plate continues down to the plinth.
+  box(scene,-11,41,32,3,74,7,mat.base);
+  box(scene,0,70.1,28,22,2.5,19,mat.rail);
+  box(scene,0,64.65,28,22,1.35,19,mat.rail);
+
+  const MAX_ANGLE = 75;
+  const MAG_END = 35;
+  const LATCH_START = 43;
+  const MAG_TRAVEL = 9;
+  const LATCH_TRAVEL = 9;
+  const clamp = (x,a,b) => Math.min(b,Math.max(a,x));
+  const rad = angle => angle * Math.PI / 180;
+  function ease(t) {
+    const u = clamp(t,0,1);
+    return u*u*(3-2*u);
+  }
+  const slideMagnet = angle => MAG_TRAVEL*ease(angle/MAG_END);
+  const slideLatch = angle => LATCH_TRAVEL*ease((angle-LATCH_START)/(MAX_ANGLE-LATCH_START));
+
+  // The cam slots are cut from each follower's real position in the rotating disc frame.
+  // Constant travel produces a concentric dwell arc while the other follower is moving.
+  const pivotY = 54, pivotZ = 31;
+  const cam = new THREE.Group();
+  cam.position.set(0,pivotY,pivotZ);
+  scene.add(cam);
+  const plane = new THREE.Matrix4().makeBasis(v(0,1,0),v(0,0,1),v(1,0,0));
+  function camPlate(x,y,z,travel,material) {
+    const plate = new THREE.Shape();
+    plate.absarc(0,0,16.6,0,Math.PI*2,false);
+    const bore = new THREE.Path();
+    bore.absarc(0,0,2.1,0,Math.PI*2,true);
+    plate.holes.push(bore);
+    const line = [];
+    for (let angle=0;angle<=MAX_ANGLE;angle+=1) {
+      const a=rad(angle), dy=y-pivotY, dz=z+travel(angle)-pivotZ;
+      line.push(new THREE.Vector2(dy*Math.cos(a)-dz*Math.sin(a),dy*Math.sin(a)+dz*Math.cos(a)));
+    }
+    const width=1.52;
+    const normals=line.map((p,i) => {
+      const tangent=line[Math.min(i+1,line.length-1)].clone().sub(line[Math.max(i-1,0)]).normalize();
+      return new THREE.Vector2(-tangent.y,tangent.x);
+    });
+    const groove = new THREE.Path();
+    const edge = (i, sign) => line[i].clone().addScaledVector(normals[i],sign*width);
+    const cap = (i, sign) => {
+      const from=normals[i].clone().multiplyScalar(sign);
+      for(let step=1;step<=8;step++) {
+        const edgePoint=line[i].clone().addScaledVector(from.clone().rotateAround(new THREE.Vector2(0,0),-Math.PI*step/8),width);
+        groove.lineTo(edgePoint.x,edgePoint.y);
+      }
+    };
+    const start=edge(0,1);
+    groove.moveTo(start.x,start.y);
+    for(let i=1;i<line.length;i++) { const p=edge(i,1); groove.lineTo(p.x,p.y); }
+    cap(line.length-1,1);
+    for(let i=line.length-2;i>=0;i--) { const p=edge(i,-1); groove.lineTo(p.x,p.y); }
+    cap(0,-1);
+    groove.closePath();
+    plate.holes.push(groove);
+    const geometry = new THREE.ExtrudeGeometry(plate,{depth:1.65,bevelEnabled:false,curveSegments:48});
+    geometry.applyMatrix4(plane);
+    return mesh(geometry,material,cam,x,0,0,true);
+  }
+  const plates=[
+    camPlate(19,42,25,slideMagnet,mat.blue),
+    camPlate(25,67,27,slideLatch,mat.blueAlt)
+  ];
+  shaft(scene,25.8,pivotY,pivotZ,17.2,2.02,mat.metal,'x');
+  box(cam,33,-13,0,4,25,4,mat.blue);
+  slab(cam,33,-30,0,8,13,6,2.1,mat.blue);
+  shaft(cam,33,0,0,4.4,3.7,mat.blue,'x');
+  shaft(cam,35.35,0,0,1,1.1,mat.gold,'x');
+
+  const pullArrow = new THREE.ArrowHelper(v(0,1,0),v(0,92,-14),12,0xffa48e,3.3,2.7);
+  const magnetArrow = new THREE.ArrowHelper(v(0,0,1),v(37,41,18),16,0x65d8ed,3,2.6);
+  const latchArrow = new THREE.ArrowHelper(v(0,0,1),v(37,73,19),18,0xffb36b,3,2.6);
+  scene.add(pullArrow,magnetArrow,latchArrow);
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const liftHeight=49;
+  const shoulderOverlap=4;
+  const canLift = angle => slideLatch(angle)>=shoulderOverlap+.5;
+  const angleInput=get('angle'), turn=get('turn'), lift=get('lift'), lower=get('lower');
+  let angle=0, height=0, action=null, pulled=false;
+  let previousStatus='';
+  const phaseIds=['phase-locked','phase-magnet','phase-latch','phase-clear'];
+  function apply() {
+    const opening=angle>0 && angle<MAX_ANGLE;
+    cam.rotation.x=-rad(angle);
+    magnet.position.z=slideMagnet(angle);
+    latch.position.z=slideLatch(angle);
+    device.position.y=height;
+    const follow=.48*height;
+    camera.position.y+=follow-trackedLift;
+    controls.target.y+=follow-trackedLift;
+    trackedLift=follow;
+    pullArrow.position.y=92+height;
+    pullArrow.visible=pulled;
+    magnetArrow.visible=opening && angle<=MAG_END;
+    latchArrow.visible=opening && angle>LATCH_START;
+    angleInput.value=Math.round(angle);
+    get('degrees').value=Math.round(angle)+'°';
+    const phase=angle===0?0:angle<=LATCH_START?1:angle<MAX_ANGLE?2:3;
+    phaseIds.forEach((id,i) => {
+      if (i===phase) get(id).setAttribute('aria-current','step');
+      else get(id).removeAttribute('aria-current');
+    });
+    if (!action) angleInput.disabled=height!==0;
+    else angleInput.disabled=true;
+    turn.disabled=Boolean(action)||height!==0;
+    lift.disabled=Boolean(action)||height!==0;
+    lower.disabled=Boolean(action)||height===0;
+    turn.textContent=angle===MAX_ANGLE?'合上扳手':'打开扳手';
+    lift.textContent=canLift(angle)?'提起设备':'尝试上提';
+    if (pulled) updateStatus('blocked','上提被锁舌挡住','外夹套的止挡肩顶住锁舌，力经锁舌导轨传给机架。');
+    else if (height>0) updateStatus('clear','设备已提起','滑车和锁舌都保持在打开位置。');
+    else if (angle===0) updateStatus('locked','已锁止 · 磁吸接合','外夹套由锁舌挡住。可以尝试直接上提。');
+    else if (angle<=MAG_END) updateStatus('locked','磁吸滑车法向退开','锁舌保持原位；磁吸座沿接触面的垂直方向移动。');
+    else if (angle<=LATCH_START) updateStatus('locked','磁吸已分开 · 锁舌仍挡住','这是扳手的中间位置，可以尝试直接上提。');
+    else if (!canLift(angle)) updateStatus('locked','锁舌正在让位','磁吸滑车保持退开，继续转动扳手直到锁舌让出净空。');
+    else updateStatus('clear','已解锁 · 可垂直上提','磁吸滑车和锁舌都已避开取机路径。');
+  }
+  function updateStatus(kind,title,detail) {
+    if (title===previousStatus) return;
+    previousStatus=title;
+    get('state').dataset.kind=kind;
+    get('status-title').textContent=title;
+    get('status-detail').textContent=detail;
+  }
+  function animate(duration, progress, complete) {
+    action={start:performance.now(),duration:reducedMotion.matches?1:duration,progress,complete};
+    apply();
+  }
+  function turnTo(next) {
+    if (height!==0 || action) return;
+    const start=angle;
+    pulled=false;
+    animate(880*Math.abs(next-start)/MAX_ANGLE, t => {angle=start+(next-start)*ease(t);}, () => {angle=next;});
+  }
+  turn.addEventListener('click',() => turnTo(angle===MAX_ANGLE?0:MAX_ANGLE));
+  angleInput.addEventListener('input',() => { angle=angleInput.valueAsNumber; pulled=false; apply(); });
+  lift.addEventListener('click',() => {
+    if (action || height!==0) return;
+    if (!canLift(angle)) {
+      const hitsShoulder=slideLatch(angle)<shoulderOverlap;
+      pulled=hitsShoulder;
+      // Shoulder top is 64.8, tongue underside 65.5. Limit motion to their nominal clearance.
+      if (hitsShoulder) animate(340,t => {height=.7*Math.sin(Math.PI*t);},() => {height=0;});
+      return;
+    }
+    pulled=false;
+    animate(520,t => {height=liftHeight*ease(t);},() => {height=liftHeight;});
+  });
+  lower.addEventListener('click',() => {
+    if (action || height===0) return;
+    animate(520,t => {height=liftHeight*(1-ease(t));},() => {height=0;});
+  });
+  get('reset').addEventListener('click',() => {
+    action=null; angle=0; height=0; pulled=false; setView('iso'); apply();
+  });
+  function resize() {
+    const w=stage.clientWidth || 1,h=stage.clientHeight || 1;
+    renderer.setSize(w,h,false);
+    const halfHeight=Math.max(70,63*h/w);
+    camera.left=-halfHeight*w/h;
+    camera.right=halfHeight*w/h;
+    camera.top=halfHeight;
+    camera.bottom=-halfHeight;
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(stage);
+  resize();
+  apply();
+  renderer.setAnimationLoop(now => {
+    if (action) {
+      const step=action;
+      const t=clamp((now-step.start)/step.duration,0,1);
+      step.progress(t);
+      if (t===1) {
+        action=null;
+        step.complete();
+      }
+      apply();
+    }
+    controls.update();
+    plates.forEach(plate => { plate.visible=!cutaway; });
+    renderer.render(scene,camera);
+  });
+})();
+</script>
+</body>
+</html>

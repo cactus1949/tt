@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WifiRack × LRS-100-5 · 真·全内置一体机 3D 交互预览</title>
+<style>
+  :root {
+    --bg: #eef2f6;
+    --panel: #ffffff;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #dbe2ea;
+    --accent: #0284c7;
+    --accent-bg: #e0f2fe;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font: 13px/1.55 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  }
+  #app {
+    display: grid;
+    grid-template-columns: 368px minmax(0, 1fr);
+    height: 100%;
+  }
+  aside {
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    padding: 16px 16px 24px;
+    overflow: auto;
+    user-select: none;
+  }
+  h1 { font-size: 16px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .tag {
+    display: inline-block;
+    color: var(--accent);
+    background: var(--accent-bg);
+    border-radius: 5px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tag.ok { color: #15803d; background: #dcfce7; }
+  .tag.dark { color: #f8fafc; background: #1e293b; }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 10px 0;
+  }
+  .metric {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 6px;
+    text-align: center;
+  }
+  .metric .v { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .metric .k { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+  .card {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 10px 12px;
+    margin: 10px 0;
+    font-size: 12px;
+    color: #334155;
+    user-select: text;
+  }
+  .card b { color: var(--ink); }
+  .section-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    margin: 14px 0 6px;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-weight: 600;
+    font-size: 12.5px;
+  }
+  output { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; }
+  input[type=range] { width: 100%; margin: 5px 0 2px; accent-color: var(--accent); cursor: pointer; }
+  label.chk {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 7px 0;
+    cursor: pointer;
+    font-size: 12.5px;
+  }
+  label.chk input { accent-color: var(--accent); }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  button.act {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 7px;
+    padding: 7px 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--ink);
+    transition: background .12s, border-color .12s;
+  }
+  button.act:hover { background: #f1f5f9; border-color: #cbd5e1; }
+  button.act.primary { background: #1e293b; color: #fff; border-color: #1e293b; }
+  button.act.primary:hover { background: #334155; }
+
+  .legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: #334155;
+  }
+  .dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: -1px;
+  }
+  code { background: #e2e8f0; padding: 1px 4px; border-radius: 3px; font-size: 11px; }
+  .wire-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    margin-top: 6px;
+  }
+  .wire-table td {
+    padding: 3px 4px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .wire-table tr:last-child td { border-bottom: none; }
+  main { position: relative; min-width: 0; overflow: hidden; }
+  #view { width: 100%; height: 100%; display: block; }
+  #topbar {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    gap: 8px;
+  }
+  .pill {
+    pointer-events: auto;
+    background: rgba(255, 255, 255, 0.90);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #1e293b;
+    white-space: nowrap;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  }
+  #hud {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    color: #475569;
+    font-size: 11.5px;
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    padding: 5px 10px;
+    border-radius: 7px;
+  }
+  @media (max-width: 860px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: 52svh auto; }
+    main { order: -1; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h1>WifiRack × LRS-100-5 · 全内置一体机</h1>
+    <div class="badges">
+      <span class="tag dark">零外露 5V 飞线</span>
+      <span class="tag ok">电脑三孔品字插拔</span>
+      <span class="tag">3 层底盘 100% 零支撑</span>
+    </div>
+
+    <div class="metrics">
+      <div class="metric"><div class="v">252×134</div><div class="k">X2D 一次成型</div></div>
+      <div class="metric"><div class="v">162 mm</div><div class="k">一体整机总高</div></div>
+      <div class="metric"><div class="v">仅 2 根线</div><div class="k">背面品字 + C 口</div></div>
+    </div>
+
+    <div class="card">
+      <b>一体化核心亮点：</b><br>
+      • <b>5.2V 红黑线 100% 全内置：</b>经左侧密封过线井直通现有电控仓底窗，仓内隐藏对插 <code>XT60</code>，外部零飞线！<br>
+      • <b>背面标准三合一品字座 (IEC C14)：</b>自带 <code>10A 保险丝 + 220V 红开关</code>，像电脑主机一样直插普通三孔品字电源线。<br>
+      • <b>前脸隐形冷风槽 + 实心隔热层：</b>两颗 4010 风扇吸正面室温冷风；底部电源热风水平从右/后百叶排走，零串风！
+    </div>
+
+    <div class="section-title">交互拆解与偷看内部</div>
+    <div class="row"><span>分层爆炸拆解（看 3 层零支撑底座）</span><output id="expOut">0%</output></div>
+    <input id="explode" type="range" min="0" max="100" step="1" value="0">
+
+    <div class="row"><span>打开左侧门（偷看内置 XT60 快拆头）</span><output id="doorOut">0 mm</output></div>
+    <input id="doorSlide" type="range" min="0" max="90" step="1" value="0">
+    <div class="btns">
+      <button class="act" id="btnDoorOpen">🔓 开左侧门看 XT60</button>
+      <button class="act" id="btnDoorClose">🔒 合上侧门</button>
+    </div>
+
+    <div class="section-title">一键视角快切</div>
+    <div class="btns">
+      <button class="act primary" id="camIso">📐 无缝整机正面</button>
+      <button class="act" id="camBack">🔌 极简背面（品字座）</button>
+      <button class="act" id="camInternal">⚡ 透视内部 5V 穿线</button>
+      <button class="act" id="camTop">🔬 俯视强弱电隔舱</button>
+    </div>
+
+    <div class="section-title">显示图层开关</div>
+    <label class="chk"><input id="xray" type="checkbox">外壳半透明透视（X-Ray 看穿线与隔墙）</label>
+    <label class="chk"><input id="showUpper" type="checkbox" checked>显示上半身 WifiRack v5.3</label>
+    <label class="chk"><input id="showMid" type="checkbox" checked>显示中层冷风道与风扇层（取消可直视底舱电源！）</label>
+    <label class="chk"><input id="showWires" type="checkbox" checked>显示内部强/弱电 3D 走线</label>
+    <label class="chk"><input id="showPlug" type="checkbox" checked>显示外部三孔品字电源线插头</label>
+    <label class="chk"><input id="showAir" type="checkbox" checked>显示冷/热风道示意（蓝=冷风 / 橙=热风）</label>
+
+    <div class="legend">
+      <span><i class="dot" style="background:#92400e"></i>220V 火线 L (棕)</span>
+      <span><i class="dot" style="background:#2563eb"></i>220V 零线 N (蓝)</span>
+      <span><i class="dot" style="background:#84cc16"></i>地线 ⏚ PE (黄绿)</span>
+      <span><i class="dot" style="background:#dc2626"></i>5.2V 16AWG (+V)</span>
+      <span><i class="dot" style="background:#eab308"></i>仓内隐藏 XT60</span>
+      <span><i class="dot" style="background:#0ea5e9"></i>4010 正面进冷风</span>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <b>220V 与 5.2V 接线速查（端子排丝印）：</b>
+      <table class="wire-table">
+        <tr><td><code>L</code> 火线</td><td>← 品字座 <code>L</code> 脚（棕色线）</td></tr>
+        <tr><td><code>N</code> 零线</td><td>← 品字座 <code>N</code> 脚（蓝色线）</td></tr>
+        <tr><td><code>⏚</code> 地线</td><td>← 品字座中脚 <code>E</code>（黄绿双色）</td></tr>
+        <tr><td><code>-V / +V</code></td><td>→ 16AWG 黑/红线穿左侧井进仓内 <code>XT60</code></td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <b>新增 3 层零支撑底座 STL（<code>cad/out-lrs100-aio-demo/</code>）：</b><br>
+      • <code>aio_psu_base.stl</code>（下电源舱 · 252×134×35.8 mm）<br>
+      • <code>aio_mid_duct_plate.stl</code>（隔热+前向冷风道 · 11.9 mm）<br>
+      • <code>aio_fan_plate.stl</code>（风扇+微动+过线井 · 17.0 mm）<br>
+      <span style="color:#64748b">仅需新增 1 个 ¥3.5 三合一 IEC C14 品字插座（47.5×27.5mm 卡扣款），6 槽纯白整壳 0 改动！</span>
+    </div>
+  </aside>
+
+  <main>
+    <canvas id="view"></canvas>
+    <div id="topbar">
+      <div class="pill">真·全内置一体机（零外露 5V 线 · 背板仅品字电源口 + Type-C）</div>
+      <div class="pill" id="sizePill">252.0 × 134.0 × 162.0 mm</div>
+    </div>
+    <div id="hud">左键旋转 · 滚轮缩放 · 右键平移 · 点「⚡ 透视内部 5V 穿线」或拖动「分层爆炸」看清全内置走线与冷热风隔离</div>
+  </main>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="lrs100-aio-demo-data.js"></script>
+<script>
+(() => {
+  const D = window.LRS_AIO_DEMO;
+  if (!D) {
+    document.body.innerHTML = "<div style='padding:24px;font-family:sans-serif'>缺少 <code>lrs100-aio-demo-data.js</code>，请先在 <code>cad/</code> 运行 <code>uv run python lrs100_aio_demo.py</code></div>";
+    return;
+  }
+
+  const decode = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+  const geomOf = key => {
+    const s = D.geoms[key];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(decode(s.pos)), 3));
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(decode(s.idx)), 1));
+    g.computeVertexNormals();
+    return g;
+  };
+
+  const canvas = document.getElementById("view");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xeef2f6);
+
+  const camera = new THREE.PerspectiveCamera(38, 1, 1, 3000);
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.94));
+  const dl1 = new THREE.DirectionalLight(0xffffff, 0.90);
+  dl1.position.set(240, 360, 280);
+  scene.add(dl1);
+  const dl2 = new THREE.DirectionalLight(0xdbeafe, 0.48);
+  dl2.position.set(-280, 150, -210);
+  scene.add(dl2);
+  const dl3 = new THREE.DirectionalLight(0xfff7ed, 0.25);
+  dl3.position.set(40, -180, 120);
+  scene.add(dl3);
+
+  const grid = new THREE.GridHelper(560, 28, 0xcbd5e1, 0xdfe6ee);
+  scene.add(grid);
+
+  const mkMat = (color, opts = {}) => new THREE.MeshStandardMaterial({
+    color,
+    roughness: opts.roughness ?? 0.52,
+    metalness: opts.metalness ?? 0.08,
+    emissive: opts.emissive ?? 0x000000,
+    emissiveIntensity: opts.emissiveIntensity ?? 0,
+    transparent: !!opts.transparent,
+    opacity: opts.opacity ?? 1,
+    depthWrite: opts.depthWrite ?? true,
+  });
+
+  // 材质体系（统一深炭灰一体底座 + 纯白 6 槽）
+  const baseDarkMat  = mkMat(0x2d343d, { roughness: 0.56, metalness: 0.06 });
+  const midDarkMat   = mkMat(0x363f4a, { roughness: 0.52, metalness: 0.07 });
+  const fanPlateMat  = mkMat(0x2d343d, { roughness: 0.56, metalness: 0.06 });
+  const upperBayMat  = mkMat(0x2d343d, { roughness: 0.56, metalness: 0.06 });
+  const upperDoorMat = mkMat(0x333b46, { roughness: 0.54, metalness: 0.07 });
+  const whiteMat     = mkMat(0xf4f6f8, { roughness: 0.48, metalness: 0.04 });
+  const tpuFootMat   = mkMat(0x181c20, { roughness: 0.82 });
+  const fanMat       = mkMat(0x1e242c, { roughness: 0.55 });
+  const psuAlMat     = mkMat(0xcbd5e1, { roughness: 0.34, metalness: 0.72 });
+  const psuTermMat   = mkMat(0x1e293b, { roughness: 0.65 });
+  const screwMat     = mkMat(0xe2e8f0, { roughness: 0.22, metalness: 0.85 });
+  const ledMat       = mkMat(0x22c55e, { roughness: 0.2, emissive: 0x22c55e, emissiveIntensity: 0.9 });
+  const potMat       = mkMat(0xf59e0b, { roughness: 0.45 });
+  const c14BodyMat   = mkMat(0x181c22, { roughness: 0.52 });
+  const c14PinMat    = mkMat(0xd4d4d8, { roughness: 0.25, metalness: 0.85 });
+  const redSwMat     = mkMat(0xdc2626, { roughness: 0.36 });
+  const fuseMat      = mkMat(0x334155, { roughness: 0.48 });
+  const oledMat      = mkMat(0x090d14, { roughness: 0.12, metalness: 0.35 });
+  const typecMat     = mkMat(0x94a3b8, { roughness: 0.30, metalness: 0.65 });
+  const xt60Yellow   = mkMat(0xeab308, { roughness: 0.36, metalness: 0.22 });
+  const xt60BootMat  = mkMat(0x1e293b, { roughness: 0.55 });
+  const wifiProMat   = mkMat(0x3e5573, { roughness: 0.42, metalness: 0.12 });
+  const wifiNewMat   = mkMat(0xe2e8f0, { roughness: 0.38, metalness: 0.10 });
+  const ukeyMat      = mkMat(0xdbe2ea, { roughness: 0.30, metalness: 0.25 });
+  // 真实线色：棕 L / 蓝 N / 黄绿 PE / 红 +5.2V / 黑 GND
+  const wireLMat     = mkMat(0x92400e, { roughness: 0.55 });
+  const wireNMat     = mkMat(0x2563eb, { roughness: 0.55 });
+  const wirePEMat    = mkMat(0x84cc16, { roughness: 0.55 });
+  const wireRedMat   = mkMat(0xdc2626, { roughness: 0.50 });
+  const wireBlkMat   = mkMat(0x111827, { roughness: 0.58 });
+  const acPlugMat    = mkMat(0x1f2937, { roughness: 0.68 });
+
+  const M = D.meta;
+  const root = new THREE.Group();
+  root.rotation.x = -Math.PI / 2;
+  root.position.set(-M.W / 2, -M.botZ, (M.y0 + M.y1) / 2);
+  scene.add(root);
+
+  function makeAirArrow(p0, p1, colorHex) {
+    const v0 = new THREE.Vector3(...p0);
+    const v1 = new THREE.Vector3(...p1);
+    const dir = new THREE.Vector3().subVectors(v1, v0);
+    const len = dir.length();
+    const g = new THREE.Group();
+    const mat = mkMat(colorHex, { roughness: 0.35, transparent: true, opacity: 0.88 });
+    const shaftLen = Math.max(2, len - 9);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, shaftLen, 10), mat);
+    shaft.position.y = shaftLen / 2;
+    const head = new THREE.Mesh(new THREE.ConeGeometry(4.2, 10, 12), mat);
+    head.position.y = shaftLen + 5;
+    g.add(shaft, head);
+    g.position.copy(v0);
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    return g;
+  }
+
+  // Layer 3: 下层电源舱 + 脚垫 + LRS-100-5 + C14
+  const psuBaseMesh = new THREE.Mesh(geomOf("psu_base"), baseDarkMat);
+  const feetMesh = new THREE.Mesh(geomOf("feet"), tpuFootMat);
+  const psuWrap = new THREE.Group();
+  psuWrap.add(
+    new THREE.Mesh(geomOf("psu_shell"), psuAlMat),
+    new THREE.Mesh(geomOf("psu_term"), psuTermMat),
+    new THREE.Mesh(geomOf("psu_screws"), screwMat),
+    new THREE.Mesh(geomOf("psu_led"), ledMat),
+    new THREE.Mesh(geomOf("psu_pot"), potMat),
+  );
+  const c14Wrap = new THREE.Group();
+  c14Wrap.add(
+    new THREE.Mesh(geomOf("c14_body"), c14BodyMat),
+    new THREE.Mesh(geomOf("c14_pins"), c14PinMat),
+    new THREE.Mesh(geomOf("c14_sw"), redSwMat),
+    new THREE.Mesh(geomOf("c14_fuse"), fuseMat),
+  );
+  const acPlugMesh = new THREE.Mesh(geomOf("ac_plug"), acPlugMat);
+
+  // Layer 2: 中层隔热地板 + 前向冷风道
+  const midDuctMesh = new THREE.Mesh(geomOf("mid_duct"), midDarkMat);
+
+  // Layer 1: 上层风扇底盘 + 2×4010
+  const fanLayerWrap = new THREE.Group();
+  fanLayerWrap.add(
+    new THREE.Mesh(geomOf("fan_plate"), fanPlateMat),
+    new THREE.Mesh(geomOf("fans"), fanMat),
+  );
+
+  // Layer 0: 上半身 WifiRack v5.3 (独立侧门可打开看仓内隐藏 XT60!)
+  const upperWrap = new THREE.Group();
+  const upperDoorMesh = new THREE.Mesh(geomOf("upper_door"), upperDoorMat);
+  const xt60Wrap = new THREE.Group();
+  xt60Wrap.add(
+    new THREE.Mesh(geomOf("xt60_m"), xt60Yellow),
+    new THREE.Mesh(geomOf("xt60_f"), xt60BootMat),
+  );
+  upperWrap.add(
+    new THREE.Mesh(geomOf("upper_white"), whiteMat),
+    new THREE.Mesh(geomOf("upper_bay"), upperBayMat),
+    upperDoorMesh,
+    new THREE.Mesh(geomOf("upper_oled"), oledMat),
+    new THREE.Mesh(geomOf("upper_rocker"), redSwMat),
+    new THREE.Mesh(geomOf("upper_typec"), typecMat),
+    xt60Wrap,
+    new THREE.Mesh(geomOf("wifi_pro"), wifiProMat),
+    new THREE.Mesh(geomOf("wifi_new"), wifiNewMat),
+    new THREE.Mesh(geomOf("ukeys"), ukeyMat),
+  );
+
+  // 内部强/弱电全内置走线（上仓红线跟随上半身显示，取消上半身时不悬空！）
+  const wiresWrap = new THREE.Group();
+  wiresWrap.add(
+    new THREE.Mesh(geomOf("ac_l"), wireLMat),
+    new THREE.Mesh(geomOf("ac_n"), wireNMat),
+    new THREE.Mesh(geomOf("ac_pe"), wirePEMat),
+    new THREE.Mesh(geomOf("dc_red"), wireRedMat),
+    new THREE.Mesh(geomOf("dc_blk"), wireBlkMat),
+  );
+  const dcRedUpMesh = new THREE.Mesh(geomOf("dc_red_up"), wireRedMat);
+  upperWrap.add(dcRedUpMesh);
+
+  // 冷/热风道 3D 箭头：前脸蓝箭进冷风 -> 4010 向上吹 WiFi；底层橙箭水平向右侧和后侧排电源热风
+  const airGroup = new THREE.Group();
+  for (const fx of [96, 196]) {
+    airGroup.add(makeAirArrow([fx, -54, -21], [fx, -22, -21], 0x0ea5e9));
+    airGroup.add(makeAirArrow([fx, -14, -21], [fx, 14, -21], 0x0ea5e9));
+    airGroup.add(makeAirArrow([fx, 14, -21], [fx, 14, -2], 0x0284c7));
+  }
+  airGroup.add(
+    makeAirArrow([244, 15, -47], [282, 15, -47], 0xf97316),
+    makeAirArrow([244, 62, -47], [282, 62, -47], 0xf97316),
+    makeAirArrow([150, 102, -47], [150, 140, -47], 0xf97316),
+    makeAirArrow([205, 102, -47], [205, 140, -47], 0xf97316),
+  );
+
+  root.add(psuBaseMesh, feetMesh, psuWrap, c14Wrap, acPlugMesh, midDuctMesh, fanLayerWrap, upperWrap, wiresWrap, airGroup);
+
+  // 相机丝滑插值
+  let camAnim = null;
+  function flyTo(pos, target) {
+    controls.enableDamping = false;
+    camAnim = {
+      t0: performance.now(),
+      dur: 420,
+      p0: camera.position.clone(),
+      p1: new THREE.Vector3(...pos),
+      c0: controls.target.clone(),
+      c1: new THREE.Vector3(...target),
+    };
+  }
+
+  const CAMS = {
+    iso:      [[395, 290, 440], [8, 86, 0]],
+    back:     [[-240, 200, -470], [0, 74, 0]],
+    internal: [[-455, 215, 295], [-52, 70, 0]],
+    top:      [[0, 490, 95], [0, 18, 0]],
+  };
+
+  const expEl = document.getElementById("explode");
+  const doorEl = document.getElementById("doorSlide");
+  const xrayEl = document.getElementById("xray");
+  const upperEl = document.getElementById("showUpper");
+  const midEl = document.getElementById("showMid");
+  const wiresEl = document.getElementById("showWires");
+  const plugEl = document.getElementById("showPlug");
+  const airEl = document.getElementById("showAir");
+
+  function setActiveCamBtn(id) {
+    ["camIso", "camBack", "camInternal", "camTop"].forEach(k =>
+      document.getElementById(k).classList.toggle("primary", k === id)
+    );
+  }
+
+  function update() {
+    const ex = parseFloat(expEl.value) / 100;
+    const dr = parseFloat(doorEl.value);
+    document.getElementById("expOut").textContent = Math.round(ex * 100) + "%";
+    document.getElementById("doorOut").textContent = Math.round(dr) + " mm";
+
+    // 分层爆炸位移
+    feetMesh.position.set(0, 0, -ex * 12);
+    psuWrap.position.set(0, 0, ex * 16);
+    c14Wrap.position.set(0, ex * 26, 0);
+    acPlugMesh.position.set(0, ex * 52, 0);
+    midDuctMesh.position.set(0, 0, ex * 46);
+    fanLayerWrap.position.set(0, 0, ex * 82);
+    upperWrap.position.set(0, 0, ex * 126);
+
+    // 左侧门向外拉开（拉到 90mm 完全拆下隐藏，绝不挡视线看仓内隐藏 XT60！）
+    upperDoorMesh.position.set(-dr, 0, 0);
+    upperDoorMesh.visible = (dr < 88);
+
+    upperWrap.visible = upperEl.checked;
+    midDuctMesh.visible = midEl.checked;
+    fanLayerWrap.visible = midEl.checked;
+    wiresWrap.visible = wiresEl.checked;
+    dcRedUpMesh.visible = wiresEl.checked;
+    acPlugMesh.visible = plugEl.checked;
+    airGroup.visible = airEl.checked;
+
+    const xr = xrayEl.checked;
+    [baseDarkMat, midDarkMat, fanPlateMat, upperBayMat, upperDoorMat, whiteMat].forEach((m, i) => {
+      m.transparent = xr;
+      m.opacity = xr ? (i === 5 ? 0.16 : 0.19) : 1.0;
+      m.depthWrite = !xr;
+    });
+  }
+
+  document.getElementById("btnDoorOpen").onclick = () => { doorEl.value = 90; update(); };
+  document.getElementById("btnDoorClose").onclick = () => { doorEl.value = 0; update(); };
+
+  document.getElementById("camIso").onclick = () => {
+    setActiveCamBtn("camIso");
+    xrayEl.checked = false;
+    upperEl.checked = true;
+    midEl.checked = true;
+    doorEl.value = 0;
+    update();
+    flyTo(...CAMS.iso);
+  };
+  document.getElementById("camBack").onclick = () => {
+    setActiveCamBtn("camBack");
+    xrayEl.checked = false;
+    upperEl.checked = true;
+    midEl.checked = true;
+    doorEl.value = 0;
+    update();
+    flyTo(...CAMS.back);
+  };
+  document.getElementById("camInternal").onclick = () => {
+    setActiveCamBtn("camInternal");
+    xrayEl.checked = true;
+    upperEl.checked = true;
+    midEl.checked = true;
+    wiresEl.checked = true;
+    doorEl.value = 90;
+    update();
+    flyTo(...CAMS.internal);
+  };
+  document.getElementById("camTop").onclick = () => {
+    setActiveCamBtn("camTop");
+    upperEl.checked = false;
+    midEl.checked = false;
+    xrayEl.checked = false;
+    wiresEl.checked = true;
+    doorEl.value = 0;
+    update();
+    flyTo(...CAMS.top);
+  };
+
+  [expEl, doorEl, xrayEl, upperEl, midEl, wiresEl, plugEl, airEl].forEach(el =>
+    el.addEventListener("input", update)
+  );
+
+  function resize() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    camera.aspect = r.width / Math.max(1, r.height);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  update();
+  camera.position.set(...CAMS.iso[0]);
+  controls.target.set(...CAMS.iso[1]);
+  controls.update();
+
+  (function loop(now) {
+    requestAnimationFrame(loop);
+    if (camAnim) {
+      const k = Math.min(1, (now - camAnim.t0) / camAnim.dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      camera.position.lerpVectors(camAnim.p0, camAnim.p1, e);
+      controls.target.lerpVectors(camAnim.c0, camAnim.c1, e);
+      if (k >= 1) {
+        camAnim = null;
+        controls.enableDamping = true;
+      }
+    }
+    controls.update();
+    renderer.render(scene, camera);
+  })(performance.now());
+})();
+</script>
+</body>
+</html>
