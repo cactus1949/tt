@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方案 A · 随身 WiFi 镂空外骨骼 (侧口转底置 Type-C) + Switch 底座 3D Demo</title>
+<style>
+  :root { --bg:#eef2f6; --panel:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#dbe2ea; --accent:#0284c7; --warn:#ea580c; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:13px/1.55 -apple-system,"PingFang SC","Helvetica Neue",sans-serif; }
+  #app { display:grid; grid-template-columns:340px minmax(0,1fr); height:100%; }
+  aside { background:var(--panel); border-right:1px solid var(--line); padding:18px 16px; overflow:auto; }
+  h1 { font-size:17px; margin:0 0 6px; }
+  .tag { display:inline-block; color:var(--accent); background:#e0f2fe; border-radius:4px; padding:2px 8px; font-size:11px; font-weight:600; margin-bottom:10px; }
+  .box { background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:10px 0; font-size:12px; color:#334155; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px; font-weight:600; }
+  input[type=range] { width:100%; margin:6px 0; accent-color:var(--accent); }
+  label.chk { display:flex; align-items:center; gap:8px; margin:7px 0; cursor:pointer; }
+  .btns { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
+  button.act { border:1px solid var(--line); background:#fff; border-radius:7px; padding:7px 8px; cursor:pointer; font-weight:600; color:var(--ink); font-size:12px; }
+  button.act:hover { background:#f1f5f9; }
+  button.act.primary { background:#0f172a; color:#fff; border-color:#0f172a; }
+  .dims { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
+  .dim { background:#fff; border:1px solid var(--line); border-radius:6px; padding:6px 8px; }
+  .dim b { display:block; font-size:13px; color:#0f172a; }
+  .dim span { font-size:11px; color:var(--muted); }
+  code { background:#e2e8f0; padding:1px 4px; border-radius:3px; font-size:11px; }
+  main { position:relative; min-width:0; }
+  #view { width:100%; height:100%; display:block; }
+  #hud { position:absolute; left:14px; bottom:12px; color:var(--muted); font-size:12px; background:rgba(255,255,255,0.82); padding:5px 10px; border-radius:6px; border:1px solid var(--line); }
+  @media (max-width:860px) { #app { grid-template-columns:1fr; } main { height:58svh; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h1>方案 A · 外骨骼转底置 Type-C Demo</h1>
+    <span class="tag">1:1 华为 WiFi 3 Pro · 零定制 PCB · 独立概念目录</span>
+
+    <div class="box">
+      通过一根淘宝现成 <b>90° 超薄 FPC Type-C 公转母线</b>，把侧边充电口无损转向至正底部中央；正反大面 <b>&gt;80% 镂空散热</b>，带出门直接用手机线直充，5 秒摘顶帽可还原裸机！
+      <div class="dims">
+        <div class="dim"><span>外骨骼总尺寸</span><b>113.0 × 68.6 × 21.6 mm</b></div>
+        <div class="dim"><span>原机对比</span><b>100.1 × 58.3 × 18.3 mm</b></div>
+      </div>
+    </div>
+
+    <div class="row"><span>Switch 式插拔底座演示</span><output id="dockOut">已插合 (0 mm)</output></div>
+    <input id="dockSlide" type="range" min="0" max="75" step="0.5" value="0">
+    <div class="btns">
+      <button class="act primary" id="btnDock">⬇️ 落座直插</button>
+      <button class="act" id="btnLift">⬆️ 提起随身带走</button>
+    </div>
+
+    <div class="row"><span>外骨骼结构炸开（看 FPC 走线）</span><output id="expOut">0%</output></div>
+    <input id="explode" type="range" min="0" max="100" step="1" value="0">
+    <div class="btns">
+      <button class="act" id="btnPortable">🎒 仅看随身外骨骼</button>
+      <button class="act" id="btnExplode">🧩 一键炸开检视</button>
+    </div>
+
+    <label class="chk"><input id="showDock" type="checkbox" checked>显示 Switch 式单槽浮动底座</label>
+    <label class="chk"><input id="xray" type="checkbox">外骨骼半透明（透视 FPC 弯头与底母座）</label>
+    <label class="chk"><input id="dockXray" type="checkbox">底座半透明（看双锥导向柱 + 浮动公头）</label>
+
+    <div class="btns" style="margin-top:10px;">
+      <button class="act" id="vIso">3/4 轴测</button>
+      <button class="act" id="vBot">仰视底部 C 口</button>
+      <button class="act" id="vFpc">左侧 FPC 脊背</button>
+      <button class="act" id="vBtn">右侧电源键窗</button>
+    </div>
+
+    <div class="box" style="margin-top:12px;">
+      <b>独立概念目录（未动原 v6）：</b><br>
+      <code>cad/concept-exoskeleton-a/out/</code><br>
+      • <code>exo_main_frame.stl</code>（U 型镂空外骨骼）<br>
+      • <code>exo_cable_cover.stl</code>（左侧 FPC 护盖）<br>
+      • <code>exo_top_cap.stl</code>（顶部快拆压帽）<br>
+      • <code>dock_base_1slot.stl</code> + <code>dock_floating_shuttle.stl</code>
+    </div>
+  </aside>
+  <main>
+    <canvas id="view"></canvas>
+    <div id="hud">左键旋转 · 滚轮缩放 · 右键平移 · 勾选「外骨骼半透明」可看清 90° FPC 软排线如何从侧边绕到底部中央 Type-C 母口</div>
+  </main>
+</div>
+
+<script src="../../viewer/vendor/three.min.js"></script>
+<script src="../../viewer/vendor/OrbitControls.js"></script>
+<script src="exo-demo-data.js"></script>
+<script>
+(() => {
+  const D = window.EXO_DEMO;
+  if (!D) { document.body.textContent = "缺少 exo-demo-data.js，请先运行 exo_demo.py"; return; }
+
+  const decode = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+  const canvas = document.getElementById("view");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0xeef2f6, 1);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(34, 1, 1, 2000);
+  camera.up.set(0, 0, 1);
+
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.target.set(0, 29, 36);
+  camera.position.set(170, -110, 120);
+  controls.update();
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+  const dl1 = new THREE.DirectionalLight(0xffffff, 0.75);
+  dl1.position.set(150, -160, 220);
+  scene.add(dl1);
+  const dl2 = new THREE.DirectionalLight(0xcbd5e1, 0.45);
+  dl2.position.set(-160, 180, -80);
+  scene.add(dl2);
+
+  const grid = new THREE.GridHelper(260, 26, 0xcbd5e1, 0xdbe2ea);
+  grid.rotation.x = Math.PI / 2;
+  grid.position.set(0, 29, -36.2);
+  scene.add(grid);
+
+  const meshes = {};
+  for (const p of D.parts) {
+    const g = new THREE.BufferGeometry();
+    const s = D.geoms[p.geom];
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(decode(s.pos)), 3));
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(decode(s.idx)), 1));
+    g.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({
+      color: p.color,
+      roughness: p.group === "fpc" || p.id.includes("metal") || p.id.includes("plug") ? 0.32 : 0.62,
+      metalness: p.id.includes("metal") || p.id.includes("plug") ? 0.75 : 0.08,
+      transparent: false,
+      opacity: 1,
+    });
+    const m = new THREE.Mesh(g, mat);
+    m.userData = p;
+    scene.add(m);
+    meshes[p.id] = m;
+  }
+
+  const dockSlide = document.getElementById("dockSlide");
+  const explode = document.getElementById("explode");
+  const showDock = document.getElementById("showDock");
+  const xray = document.getElementById("xray");
+  const dockXray = document.getElementById("dockXray");
+
+  function sync() {
+    const dz = parseFloat(dockSlide.value);
+    const ex = parseFloat(explode.value) / 100;
+    document.getElementById("dockOut").textContent = dz < 0.5 ? "已插合 (0 mm)" : `提起 +${dz.toFixed(1)} mm`;
+    document.getElementById("expOut").textContent = `${Math.round(ex * 100)}%`;
+
+    for (const p of D.parts) {
+      const m = meshes[p.id];
+      const isDock = p.group === "dock";
+      m.visible = isDock ? showDock.checked : true;
+      const liftZ = isDock ? 0 : dz;
+      m.position.set(
+        p.explode[0] * ex,
+        p.explode[1] * ex,
+        liftZ + p.explode[2] * ex
+      );
+      if (p.group === "exo") {
+        m.material.transparent = xray.checked;
+        m.material.opacity = xray.checked ? 0.28 : 1.0;
+        m.material.depthWrite = !xray.checked;
+      }
+      if (p.id === "dock_base") {
+        m.material.transparent = dockXray.checked;
+        m.material.opacity = dockXray.checked ? 0.25 : 1.0;
+        m.material.depthWrite = !dockXray.checked;
+      }
+    }
+  }
+
+  let animTarget = null;
+  function animateTo(targetDock, targetExp) {
+    animTarget = { dock: targetDock, exp: targetExp };
+  }
+
+  dockSlide.oninput = () => { animTarget = null; sync(); };
+  explode.oninput = () => { animTarget = null; sync(); };
+  showDock.onchange = sync;
+  xray.onchange = sync;
+  dockXray.onchange = sync;
+
+  document.getElementById("btnDock").onclick = () => { showDock.checked = true; animateTo(0, 0); };
+  document.getElementById("btnLift").onclick = () => { showDock.checked = true; animateTo(62, 0); };
+  document.getElementById("btnPortable").onclick = () => { showDock.checked = false; animateTo(0, 0); sync(); };
+  document.getElementById("btnExplode").onclick = () => { animateTo(0, 85); };
+
+  function setCam(pos, tgt) {
+    camera.position.set(...pos);
+    controls.target.set(...tgt);
+    controls.update();
+  }
+  document.getElementById("vIso").onclick = () => setCam([170, -110, 120], [0, 29, 36]);
+  document.getElementById("vBot").onclick = () => { showDock.checked = false; sync(); setCam([95, -80, -90], [0, 29, 25]); };
+  document.getElementById("vFpc").onclick = () => setCam([45, -185, 45], [0, 22, 42]);
+  document.getElementById("vBtn").onclick = () => setCam([55, 225, 42], [0, 32, 36]);
+
+  function resize() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    camera.aspect = r.width / Math.max(1, r.height);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  sync();
+
+  (function loop() {
+    requestAnimationFrame(loop);
+    if (animTarget) {
+      const cd = parseFloat(dockSlide.value), ce = parseFloat(explode.value);
+      const nd = cd + (animTarget.dock - cd) * 0.14;
+      const ne = ce + (animTarget.exp - ce) * 0.14;
+      dockSlide.value = nd;
+      explode.value = ne;
+      if (Math.abs(nd - animTarget.dock) < 0.2 && Math.abs(ne - animTarget.exp) < 0.4) {
+        dockSlide.value = animTarget.dock;
+        explode.value = animTarget.exp;
+        animTarget = null;
+      }
+      sync();
+    }
+    controls.update();
+    renderer.render(scene, camera);
+  })();
+})();
+</script>
+</body>
+</html>

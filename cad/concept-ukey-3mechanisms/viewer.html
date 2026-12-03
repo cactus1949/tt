@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UKey 三种易取防丢结构 · 1:1 同屏 3D 动态对比台</title>
+<style>
+  :root { --bg:#eef2f6; --panel:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#dbe2ea; --accent:#0284c7; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:13px/1.55 -apple-system,"PingFang SC","Helvetica Neue",sans-serif; }
+  #app { display:grid; grid-template-columns:360px minmax(0,1fr); height:100%; }
+  aside { background:var(--panel); border-right:1px solid var(--line); padding:18px 16px; overflow:auto; }
+  h1 { font-size:17px; margin:0 0 6px; }
+  .tag { display:inline-block; color:var(--accent); background:#e0f2fe; border-radius:4px; padding:2px 8px; font-size:11px; font-weight:600; margin-bottom:10px; }
+  .box { background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:10px 0; font-size:12px; color:#334155; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:11px; font-weight:600; }
+  input[type=range] { width:100%; margin:5px 0; accent-color:var(--accent); }
+  label.chk { display:flex; align-items:center; gap:8px; margin:6px 0; cursor:pointer; }
+  .seg { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:7px 0; }
+  button.act { border:1px solid var(--line); background:#fff; border-radius:7px; padding:7px 8px; cursor:pointer; font-weight:600; color:var(--ink); font-size:12px; text-align:center; }
+  button.act:hover { background:#f1f5f9; }
+  button.act.active { background:#0f172a; color:#fff; border-color:#0f172a; }
+  .legend { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; font-size:11.5px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:middle; }
+  code { background:#e2e8f0; padding:1px 4px; border-radius:3px; font-size:11px; }
+  main { position:relative; min-width:0; }
+  #view { width:100%; height:100%; display:block; }
+  #labels { position:absolute; top:12px; left:14px; right:14px; display:flex; justify-content:space-around; pointer-events:none; gap:8px; }
+  .lbl { background:rgba(15,23,42,0.82); color:#fff; padding:4px 10px; border-radius:99px; font-size:12px; font-weight:600; }
+  #hud { position:absolute; left:14px; bottom:12px; color:var(--muted); font-size:12px; background:rgba(255,255,255,0.86); padding:5px 10px; border-radius:6px; border:1px solid var(--line); }
+  @media (max-width:860px) { #app { grid-template-columns:1fr; } main { height:58svh; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h1>UKey 三种防丢易取结构 · 同屏对比</h1>
+    <span class="tag">蓝色=活动门盖 · 橙色=防晃软垫/托片 · 1:1 零干涉</span>
+
+    <div class="row"><span>选择查看模式</span></div>
+    <div class="seg">
+      <button class="act active" id="btnAll">👀 三方案同屏并排</button>
+      <button class="act" id="btnM1">1 · 45° 侧倾卡带门</button>
+      <button class="act" id="btnM2">2 · 顶掀盖+弹簧自弹</button>
+      <button class="act" id="btnM3">3 · 1B 侧推磁吸门</button>
+    </div>
+
+    <div class="box" id="infoBox"></div>
+
+    <div class="row"><span>步骤 1：打开门盖（0% 锁紧 ↔ 100% 打开）</span><output id="openOut">0%</output></div>
+    <input id="openSlide" type="range" min="0" max="100" step="1" value="0">
+
+    <div class="row"><span>步骤 2：取出 UKey（0% 仓内 ↔ 100% 拿出）</span><output id="pullOut">0%</output></div>
+    <input id="pullSlide" type="range" min="0" max="100" step="1" value="0">
+
+    <div class="seg">
+      <button class="act active" id="animDemo">▶ 一键演示：开仓+取走</button>
+      <button class="act" id="animClose">🔒 一键合盖（放包里）</button>
+    </div>
+
+    <label class="chk"><input id="xray" type="checkbox">外骨骼半透明（看磁铁 / 转轴 / 弹簧 / 燕尾轨）</label>
+
+    <div class="seg" style="margin-top:8px;">
+      <button class="act" id="camFront">正侧面对比视角</button>
+      <button class="act" id="camRight">右侧 UKey 特写视角</button>
+    </div>
+
+    <div class="legend">
+      <span><i class="dot" style="background:#0284c7"></i>活动门/盖/斗</span>
+      <span><i class="dot" style="background:#f59e0b"></i>软 TPU 防晃条 / 托片</span>
+      <span><i class="dot" style="background:#ef4444"></i>固定钕磁铁</span>
+      <span><i class="dot" style="background:#1e293b"></i>UKey 主体</span>
+    </div>
+
+    <div class="box" style="margin-top:10px;">
+      <b>独立概念目录（全部 1:1 可试打）：</b><br>
+      <code>cad/concept-ukey-3mechanisms/out/</code>
+    </div>
+  </aside>
+  <main>
+    <div id="labels"></div>
+    <canvas id="view"></canvas>
+    <div id="hud">左键旋转 · 滚轮缩放 · 右键平移 · 点击「一键演示」看三个机构同步开合取 UKey！</div>
+  </main>
+</div>
+
+<script src="../../viewer/vendor/three.min.js"></script>
+<script src="../../viewer/vendor/OrbitControls.js"></script>
+<script src="ukey-3mech-data.js"></script>
+<script>
+(() => {
+  const D = window.UKEY_3MECH;
+  if (!D) { document.body.textContent = "缺少 ukey-3mech-data.js"; return; }
+  const decode = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+
+  const canvas = document.getElementById("view");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0xeef2f6, 1);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(34, 1, 1, 2500);
+  camera.up.set(0, 0, 1);
+
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.74));
+  const dl1 = new THREE.DirectionalLight(0xffffff, 0.76);
+  dl1.position.set(220, 180, 260);
+  scene.add(dl1);
+  const dl2 = new THREE.DirectionalLight(0xcbd5e1, 0.48);
+  dl2.position.set(-220, -180, 80);
+  scene.add(dl2);
+
+  const grid = new THREE.GridHelper(460, 46, 0xcbd5e1, 0xdbe2ea);
+  grid.rotation.x = Math.PI / 2;
+  grid.position.set(0, 35, -9.8);
+  scene.add(grid);
+
+  const geomCache = {};
+  for (const [k, s] of Object.entries(D.geoms)) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(decode(s.pos)), 3));
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(decode(s.idx)), 1));
+    g.computeVertexNormals();
+    geomCache[k] = g;
+  }
+
+  // 构建 3 组完整独立的 3D 对象组 (m1, m2, m3)
+  const roots = {};
+  const partsByVar = {};
+  const offsets = { m1: -115, m2: 0, m3: 115 };
+
+  for (const vid of ["m1", "m2", "m3"]) {
+    const v = D.variants[vid];
+    const root = new THREE.Group();
+    scene.add(root);
+    roots[vid] = root;
+    partsByVar[vid] = [];
+
+    const [px, py, pz] = v.pivot;
+    const pivotGrp = new THREE.Group();
+    pivotGrp.position.set(px, py, pz);
+    root.add(pivotGrp);
+    root.userData.pivotGrp = pivotGrp;
+    root.userData.pivot = [px, py, pz];
+
+    for (const [pid, gkey, color, role] of v.parts) {
+      const isMetal = role.includes("metal");
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        roughness: isMetal ? 0.28 : 0.60,
+        metalness: isMetal ? 0.76 : 0.08,
+      });
+      const m = new THREE.Mesh(geomCache[gkey], mat);
+      const isPivoted = (vid === "m1" && (role.startsWith("m1_door") || role.startsWith("m1_ukey")))
+                     || (vid === "m2" && role === "m2_lid");
+      if (isPivoted) {
+        m.position.set(-px, -py, -pz);
+        pivotGrp.add(m);
+      } else {
+        root.add(m);
+      }
+      partsByVar[vid].push({ mesh: m, role, basePos: m.position.clone() });
+    }
+  }
+
+  let mode = "all";
+  const openSlide = document.getElementById("openSlide");
+  const pullSlide = document.getElementById("pullSlide");
+  const xray = document.getElementById("xray");
+  const infoBox = document.getElementById("infoBox");
+  const labels = document.getElementById("labels");
+
+  const DESCS = {
+    all: "<b>三方案同屏对比（左→右）：</b><br>① <b>45° 侧倾卡带门</b>（越压越紧最防包内误开，斜着递到指尖）<br>② <b>顶掀盖+弹簧自弹</b>（掀盖自动弹高 20mm，弹簧压紧 0 异响）<br>③ <b>1B 侧推磁吸滑门</b>（零轴零簧极耐操，全侧敞口拨出）",
+    m1: "<b>方案 1 · 45° 侧倾卡带门（最推荐）：</b><br>底部转轴铰接 + 顶部 Ø5×2 强磁齐平吸锁。包里受挤压只会越压越紧，<b>绝对不会误弹开</b>！拇指往外一拨张开 40°，UKey 斜着递到手指前 0 阻力捏起，内壁橙色软 TPU 条压住零晃动。",
+    m2: "<b>方案 2 · 顶掀翻盖 + 轻弹簧自弹：</b><br>顶部小翻盖带内陷卡扣防误蹭；仓底轻压簧+橙色托片，合盖时把 UKey 顶紧在盖下 <b>100% 零异响</b>，一掀开盖子 UKey 自动弹高 +20 mm 迎手！",
+    m3: "<b>方案 3 · 1B 侧推磁吸滑门：</b><br>复刻你原项目的 1B 磁吸推牌结构：45° 防脱燕尾轨 + 钕磁铁限位，<b>无转轴无弹簧</b>。拇指把蓝色滑门往上一推，露出整条 58 mm 侧窗和弧形指槽，把 UKey 侧向拨出。",
+  };
+
+  function updateLayout() {
+    infoBox.innerHTML = DESCS[mode];
+    for (const vid of ["m1", "m2", "m3"]) {
+      const vis = (mode === "all" || mode === vid);
+      roots[vid].visible = vis;
+      roots[vid].position.set(mode === "all" ? offsets[vid] : 0, 0, 0);
+    }
+    labels.innerHTML = mode === "all"
+      ? `<span class="lbl">① 45° 侧倾卡带门</span><span class="lbl">② 顶掀盖+弹簧自弹</span><span class="lbl">③ 1B 侧推磁吸滑门</span>`
+      : `<span class="lbl">${D.variants[mode].title}</span>`;
+  }
+
+  function sync() {
+    const tOpen = parseFloat(openSlide.value) / 100;
+    const tPull = parseFloat(pullSlide.value) / 100;
+    document.getElementById("openOut").textContent = `${Math.round(tOpen * 100)}%`;
+    document.getElementById("pullOut").textContent = `${Math.round(tPull * 100)}%`;
+
+    // M1: 绕 X 轴顺时针转 -40° 向外 (+Y) 倾斜打开；随后 UKey 沿倾斜后的轴线抽出 +48mm!
+    const ang1 = -THREE.MathUtils.degToRad(40 * tOpen);
+    roots.m1.userData.pivotGrp.rotation.x = ang1;
+    for (const item of partsByVar.m1) {
+      if (item.role.startsWith("m1_ukey")) {
+        item.mesh.position.set(item.basePos.x, item.basePos.y, item.basePos.z + 48 * tPull);
+      }
+      if (item.role === "exo") {
+        item.mesh.material.transparent = xray.checked;
+        item.mesh.material.opacity = xray.checked ? 0.25 : 1.0;
+        item.mesh.material.depthWrite = !xray.checked;
+      }
+    }
+
+    // M2: 顶盖绕 X 轴向 +Y 掀开 -115°；盖子打开超过 25% 后，弹簧驱动 UKey & 托片自动向上顶高 +20mm，再叠加拔出 +35mm!
+    roots.m2.userData.pivotGrp.rotation.x = -THREE.MathUtils.degToRad(115 * tOpen);
+    const springPop = Math.max(0, (tOpen - 0.20) / 0.80) * 20.0;
+    for (const item of partsByVar.m2) {
+      if (item.role.startsWith("m2_ukey")) {
+        item.mesh.position.set(item.basePos.x, item.basePos.y, item.basePos.z + springPop + 36 * tPull);
+      } else if (item.role === "m2_eject") {
+        item.mesh.position.set(item.basePos.x, item.basePos.y, item.basePos.z + springPop);
+      } else if (item.role === "m2_coil") {
+        // 弹簧随顶出实时拉伸！
+        const baseZ = 39.6;
+        const scaleZ = 1 + springPop / 1.9;
+        item.mesh.scale.set(1, 1, scaleZ);
+        item.mesh.position.set(0, 0, baseZ * (1 - scaleZ));
+      } else if (item.role === "exo") {
+        item.mesh.material.transparent = xray.checked;
+        item.mesh.material.opacity = xray.checked ? 0.25 : 1.0;
+        item.mesh.material.depthWrite = !xray.checked;
+      }
+    }
+
+    // M3: 蓝色燕尾滑门沿 +Z 向上滑开 54mm；随后 UKey 沿 +Y 侧向滚出 +32mm!
+    for (const item of partsByVar.m3) {
+      if (item.role.startsWith("m3_door")) {
+        item.mesh.position.set(item.basePos.x, item.basePos.y, item.basePos.z + 54 * tOpen);
+      } else if (item.role.startsWith("m3_ukey")) {
+        item.mesh.position.set(item.basePos.x, item.basePos.y + 34 * tPull, item.basePos.z + 6 * tPull);
+      } else if (item.role === "exo") {
+        item.mesh.material.transparent = xray.checked;
+        item.mesh.material.opacity = xray.checked ? 0.25 : 1.0;
+        item.mesh.material.depthWrite = !xray.checked;
+      }
+    }
+  }
+
+  let seq = null; // { phase: 0..1 -> open, 1..2 -> pull } or close
+  function setCam(pos, tgt) { camera.position.set(...pos); controls.target.set(...tgt); controls.update(); }
+  function focusCam() {
+    if (mode === "all") setCam([185, 290, 155], [0, 36, 52]);
+    else setCam([135, 175, 108], [0, 44, 58]);
+  }
+
+  const modeBtns = { all: btnAll, m1: btnM1, m2: btnM2, m3: btnM3 };
+  for (const [k, btn] of Object.entries(modeBtns)) {
+    btn.onclick = () => {
+      mode = k;
+      Object.values(modeBtns).forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      updateLayout();
+      focusCam();
+    };
+  }
+
+  openSlide.oninput = () => { seq = null; sync(); };
+  pullSlide.oninput = () => { seq = null; sync(); };
+  xray.onchange = sync;
+
+  document.getElementById("animDemo").onclick = () => { seq = { type: "open", t: 0 }; };
+  document.getElementById("animClose").onclick = () => { seq = { type: "close", t: 0 }; };
+  document.getElementById("camFront").onclick = () => mode === "all" ? setCam([0, 340, 130], [0, 38, 52]) : setCam([155, -80, 100], [0, 36, 48]);
+  document.getElementById("camRight").onclick = () => mode === "all" ? setCam([230, 270, 145], [0, 56, 62]) : setCam([110, 195, 92], [0, 62, 66]);
+
+  function resize() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    camera.aspect = r.width / Math.max(1, r.height);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  updateLayout();
+  focusCam();
+  sync();
+
+  (function loop() {
+    requestAnimationFrame(loop);
+    if (seq) {
+      seq.t += 0.022;
+      if (seq.type === "open") {
+        const o = Math.min(1, seq.t / 0.85);
+        const p = Math.max(0, Math.min(1, (seq.t - 0.95) / 0.85));
+        openSlide.value = o * 100;
+        pullSlide.value = p * 100;
+        if (seq.t >= 1.85) seq = null;
+      } else {
+        const p = Math.max(0, parseFloat(pullSlide.value) - 4.5);
+        const o = p < 1 ? Math.max(0, parseFloat(openSlide.value) - 4.0) : parseFloat(openSlide.value);
+        pullSlide.value = p;
+        openSlide.value = o;
+        if (p <= 0 && o <= 0) seq = null;
+      }
+      sync();
+    }
+    controls.update();
+    renderer.render(scene, camera);
+  })();
+})();
+</script>
+</body>
+</html>

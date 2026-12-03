@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>磁吸单槽 V3.1 安装教程</title>
+<link rel="stylesheet" href="assembly-tutorial.css">
+</head>
+<body>
+<header>
+  <strong>磁吸单槽 V3.1 · 路线 A</strong>
+  <a href="mag-latch-v31-demo.html">V3.1 动作演示</a>
+  <a href="rear-press-single.html">后部点按单槽</a>
+  <a href="../cad/single-slot-mag-latch-v3/assembly_single_slot_v3.step">总装 STEP</a>
+  <a href="../cad/single-slot-mag-latch-v3/BOM_五金采购清单与装配指南.md">BOM 和打印参数</a>
+</header>
+<main>
+  <aside>
+    <div class="heading">
+      <h1>单槽装配教程</h1>
+      <p class="intro"><strong>V3.1 样机试验未通过。</strong> 已观察到压柄拨动时托臂未随动，吸头退回时带出转接头。末两步动画分段演示预期动作，无法据此判断零件是否实际传力。</p>
+      <p class="intro">面对压柄伸出的开口时，你的左手侧就是左侧。WiFi 从上方插入。先断电装配和试动作。</p>
+    </div>
+    <div>
+      <div class="controls" aria-label="步骤导航">
+        <button id="prev" type="button">上一步</button>
+        <select id="step-select" aria-label="装配步骤"></select>
+        <button id="next" type="button">下一步</button>
+      </div>
+      <div id="instructions" aria-live="polite">
+        <section class="instruction" data-title="核对零件">
+          <h2>开工前核对零件</h2>
+          <ol>
+            <li>按文件编号把 <strong>01–09</strong> 排开，04 拆成 <strong>04a 左板、04b 右板、04c 中横梁</strong>。从 01 壳体的前舱、底部燕尾槽及轴座清掉打印支撑和毛边。</li>
+            <li>数好 <strong>5 根 Ø3 × 25 mm</strong> 长钢销、<strong>1 根 Ø3 × 10 mm</strong> 短钢销、<strong>7 颗 MR63ZZ</strong>、<strong>8 颗 M3 热熔螺母</strong>和 <strong>8 颗 M3 × 8 mm 沉头螺丝</strong>。</li>
+            <li>备齐两颗 <strong>Ø6 × 3 mm</strong> 磁铁、两根 <strong>0.4 × 8 × 10 mm</strong> 侧簧、一根 <strong>0.6 × 6 × 15 mm</strong> 主簧，以及配套竖弯磁吸转接头和设备端子头。</li>
+            <li>把 07 打印盘里四组垫片按厚度分开。正式装配使用金属轴承，临时衬套可用于空载试手感。</li>
+          </ol>
+          <div class="check"><strong>五根长销的去向</strong>跷跷板轴 1 根、蓝滑块滚轮轴 1 根、锁止滚轮轴 1 根、双导杆 2 根。</div>
+        </section>
+        <section class="instruction" data-title="装螺母和磁铁">
+          <h2>装热熔螺母和限位磁铁</h2>
+          <ol>
+            <li>01 壳体前框四角装 <strong>4 颗</strong>，底盖螺孔装 <strong>2 颗</strong>，04c 左右端各装 <strong>1 颗</strong>。让螺母垂直进孔，孔口保持齐平。</li>
+            <li>先让两颗磁铁相吸并做方向记号。把其中一颗齐平固定在壳体底部限位台的圆窝，另一颗留到第 3 步装进 C 钩前鼻。</li>
+          </ol>
+          <div class="check"><strong>装完检查</strong>螺丝可用手起牙。磁铁工作面与磁铁窝口齐平，第二颗按记号靠近时应该相吸。</div>
+        </section>
+        <section class="instruction" data-title="装侧滑块">
+          <h2>从底面装侧防脱滑块</h2>
+          <ol>
+            <li>把两根短簧套到 <strong>08 背面</strong>的两根短柱上，弧形坡面留在将来接触 WiFi 的一侧。</li>
+            <li>从 01 的底面把 08 送入燕尾轨。装好后，<strong>长圆弧坡处在设备入口一端</strong>，伸进 WiFi 槽内的一面朝设备。</li>
+            <li>用两颗沉头螺丝锁上 <strong>09 底盖</strong>，沉头朝外。</li>
+          </ol>
+          <div class="check"><strong>装完检查</strong>手指从设备槽内压 08，它应能缩进去并自行回位，底盖螺丝与底面齐平。有卡点先检查燕尾槽支撑和两个弹簧柱。</div>
+        </section>
+        <section class="instruction" data-title="装 C 钩跷跷板">
+          <h2>前插 C 钩跷跷板</h2>
+          <ol>
+            <li>把第二颗磁铁装进 05 前鼻底窝。前鼻与限位台靠近时，两颗磁铁应相吸。</li>
+            <li>将 <strong>Ø3 × 10 mm 短销</strong>居中装入 C 钩尖。两颗 MR63ZZ 分别装入枢轴左右轴承窝，穿一根长销，两侧各套一片 <strong>0.70 mm</strong> 垫片。</li>
+            <li>托住总成，从主壳前舱把钢销两端同步推入底部左右的 U 形轴座。<strong>长托臂伸向 WiFi 槽底，磁铁前鼻朝压柄侧。</strong></li>
+          </ol>
+          <div class="check"><strong>装完检查</strong>左右轴端都落到轴座底，手拨 05 可摆动。此时前板还没装，翻转或拨动时托住轴，避免从前口滑出。</div>
+        </section>
+        <section class="instruction" data-title="装蓝滑块和转接头">
+          <h2>装磁吸转接头和蓝滑块</h2>
+          <ol>
+            <li>把竖弯头从滑块的大开口送入，推到止挡。<strong>磁吸面露在朝设备槽的小窗，插头／线端向下。</strong>连接软线时，把线从壳体右侧的尖顶出线窗引出，留出滑块来回的余量。</li>
+            <li>穿入一根长销固定转接头。滑块左右两侧都按<strong>贴着滑块先放 0.45 mm 垫片，外面再放 MR63ZZ</strong>的顺序装。</li>
+          </ol>
+          <div class="check"><strong>装完检查</strong>转接头在滑块里坐实。两颗外侧滚轮可用手拨动，线在滑块移到前后两端时都不绷紧。</div>
+        </section>
+        <section class="instruction" data-title="合装压柄架">
+          <h2>用两块斜槽板夹住蓝滑块</h2>
+          <ol>
+            <li>把 <strong>1.40 mm 垫片、3 颗 MR63ZZ、1.40 mm 垫片</strong>依次排在 04c 底部耳叉中，再穿入一根长销。若只用两颗轴承，两端改用 <strong>2.65 mm</strong> 垫片。</li>
+            <li>04a 在你面对前口时的左边，04b 在右边，<strong>沉头孔朝外</strong>。两块斜槽板分别接住蓝滑块左右滚轮，底部销孔套住锁止滚轮轴的两端。</li>
+            <li>对准 04c 端面的螺母，用两颗 M3 × 8 沉头螺丝合紧。</li>
+          </ol>
+          <div class="check"><strong>装完检查</strong>左右滚轮都在斜槽内；04c 底部中间那排轴承能转动。沉头平齐，斜槽板没有被拧歪。</div>
+        </section>
+        <section class="instruction" data-title="插导杆和主簧">
+          <h2>装总成、双导杆和主簧</h2>
+          <ol>
+            <li>把总成从敞开的前舱送入，蓝滑块的磁吸面朝 WiFi 槽。把压柄芯留在前口一侧，并理顺出线。</li>
+            <li>从前方穿入最后两根长销，分别经过蓝滑块顶部的长导套，插进壳体后方两个盲孔。</li>
+            <li>将<strong>主复位压簧</strong>放进滑块正中的弹簧窝。另一端留在前侧，稍后由 02 前板中央短柱套住。</li>
+          </ol>
+          <div class="check"><strong>合盖前检查</strong>手扶总成轻推，蓝滑块应沿两杆平移。确认两根导杆都进了后盲孔，主簧在中间，线已走到侧窗。</div>
+        </section>
+        <section class="instruction" data-title="合前板">
+          <h2>合前板并锁住跷跷板转轴</h2>
+          <ol>
+            <li>让 04c 的压柄芯穿过前板竖槽。对齐<strong>上方两个导杆端、中央弹簧短柱、下方两个止退指</strong>。</li>
+            <li>平推前板，让短柱套进弹簧、两根导杆进前板盲孔、底部止退指进入 U 形轴座前方，挡住跷跷板长销。</li>
+            <li>前板贴实后，先用手带上四颗螺丝，再交叉拧紧。</li>
+          </ol>
+          <div class="check"><strong>合不上先退回</strong>重新对准导杆、弹簧和止退指。有线夹在前板缝里也会顶住，手推能就位后再拧螺丝。</div>
+        </section>
+        <section class="instruction" data-title="装软套、空槽试动">
+          <h2>装 TPU 软套，做空槽试动</h2>
+          <ol>
+            <li>将 <strong>06 TPU 软套</strong>从外面推到 04c 的压柄芯上，直到卡位扣稳。</li>
+            <li>保持断电，缓慢压下压柄。先看蓝滑块的磁吸头沿导杆水平退开，再看底部跷跷板托臂抬起。松手观察托臂能否保持提起。</li>
+            <li>手指轻压设备槽里的托臂，确认能解除锁止，滑块和压柄能回位。</li>
+          </ol>
+          <div class="check"><strong>空槽有卡滞</strong>磁吸头走不直时先看两导杆和 0.45 mm 垫片；托臂无法保持时先从左侧观察窗检查锁止滚轮、钩尖钢销和磁铁极性。</div>
+        </section>
+        <section class="instruction" data-title="放实机验收">
+          <h2>按实机验收插入和弹出</h2>
+          <ol>
+            <li>核对 WiFi 铭牌和接口，再插对应的设备端磁吸子头。手头是 <strong>E5576‑855</strong> 时，先核对 Micro‑USB 方案和子头外露位置。</li>
+            <li>让机构停在弹出位，把设备垂直放到托面上。确认左侧滑块能贴住机身且磁吸头没有顶住设备边缘。轻压机器顶部，让跷跷板解锁，磁吸头复位对接。</li>
+            <li>再慢按压柄，检查<strong>先脱磁、后托起、松手稳托</strong>三个动作。拿出装回几次都顺畅后，再试通电。</li>
+          </ol>
+          <div class="check"><strong>验收时看对位</strong>如果子头擦碰、设备过紧或必须用力才能锁上，先核对实物厚度和接口位置。教程里的 WiFi 模型和五金外形用于定位参考。</div>
+        </section>
+      </div>
+      <details>
+        <summary>07 垫片速查</summary>
+        <ul>
+          <li><strong>0.45 mm</strong> · 蓝滑块两侧，各一片。</li>
+          <li><strong>0.70 mm</strong> · 跷跷板转轴两侧，各一片。</li>
+          <li><strong>1.40 mm</strong> · 三颗锁止滚轮两侧，各一片。</li>
+          <li><strong>2.65 mm</strong> · 用两颗锁止滚轮时替代 1.40 mm，两侧各一片。</li>
+        </ul>
+      </details>
+    </div>
+  </aside>
+  <section class="viewport" aria-label="分步三维装配">
+    <div class="scene">
+      <canvas id="canvas" aria-label="可旋转的逐件装配动画"></canvas>
+      <div class="tools">
+        <span id="model-title">准备</span>
+        <button id="reset" type="button">复位视角</button>
+      </div>
+      <p id="error" role="status" hidden></p>
+      <p id="part-caption" role="status" hidden></p>
+    </div>
+    <div class="timeline">
+      <label for="scrub" id="action-title">装配进度</label>
+      <p id="action-description"></p>
+      <input id="scrub" type="range" min="0" step="0.001" value="0" aria-label="装配进度，可前后拖动">
+      <div class="transport">
+        <button id="action-prev" type="button">上个动作</button>
+        <button id="play" type="button">播放本动作</button>
+        <button id="action-next" type="button">下个动作</button>
+        <label class="continuous"><input id="continuous" type="checkbox">连续播放</label>
+        <output id="action-index" for="scrub"></output>
+      </div>
+    </div>
+  </section>
+  <section class="parts-panel" aria-labelledby="parts-heading">
+    <h2 id="parts-heading">本动作所需</h2>
+    <p class="parts-help">悬停或点选零件定位。还没入镜的零件会单独预览。</p>
+    <div id="parts-list"></div>
+  </section>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="mag-latch-install-data.js"></script>
+<script src="mag-latch-v31-scene.js"></script>
+<script src="assembly-parts-panel.js"></script>
+<script src="mag-latch-install-parts.js"></script>
+<script src="mag-latch-install.js"></script>
+</body>
+</html>

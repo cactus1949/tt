@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>磁吸单槽 V3.1 动作演示</title>
+<style>
+  :root { color-scheme: light; --paper: #f5f6f2; --line: #d8dfd8; --ink: #1c292b; --muted: #536461; --green: #176958; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.6 "PingFang SC", system-ui, sans-serif; }
+  header { padding: 15px clamp(16px, 3vw, 48px); border-bottom: 1px solid var(--line); display: flex; align-items: center; flex-wrap: wrap; gap: 10px 22px; }
+  header strong { margin-right: auto; }
+  a { color: var(--green); text-underline-offset: 3px; }
+  main { display: grid; grid-template-columns: minmax(260px, 345px) minmax(0, 1fr); gap: clamp(18px, 3vw, 40px); max-width: 1700px; margin: auto; padding: clamp(16px, 3vw, 44px); }
+  h1 { font-size: clamp(31px, 3.1vw, 48px); line-height: 1.1; margin: 0 0 10px; letter-spacing: -.04em; }
+  p { margin: 8px 0 14px; color: var(--muted); }
+  button { font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; min-height: 38px; background: #fff; cursor: pointer; }
+  button[aria-pressed="true"], #play { color: #fff; background: var(--green); border-color: var(--green); }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .magnets { border-block: 1px solid var(--line); padding: 12px 0; margin-top: 19px; display: grid; gap: 8px; }
+  .magnets p { margin: 0; color: var(--ink); font-size: 13px; }
+  .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--swatch); }
+  .switches { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 10px 0; }
+  .switches label { display: inline-flex; align-items: center; gap: 4px; }
+  input { accent-color: var(--green); }
+  .viewport { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: min(750px, calc(100svh - 105px)); min-height: 585px; border-radius: 12px; border: 1px solid var(--line); background: #eaf0eb; overflow: hidden; }
+  .scene { min-height: 0; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  #reset { position: absolute; top: 10px; right: 10px; font-size: 12px; }
+  #error { position: absolute; inset-inline: 10px; top: 45%; text-align: center; }
+  .timeline { padding: 10px 14px 13px; border-top: 1px solid var(--line); background: #fcfdfb; }
+  .timeline label { display: block; font-weight: 650; }
+  #phase-detail { margin: 0; min-height: 1.6em; }
+  #scrub { display: block; width: 100%; margin: 9px 0; }
+  .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .controls button { min-height: 34px; }
+  @media (max-width: 780px) {
+    main { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    aside { display: contents; }
+    .heading { grid-row: 1; }
+    .viewport { grid-row: 2; min-height: 430px; height: 58svh; }
+    .magnets { margin-top: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <strong>磁吸单槽 V3.1</strong>
+  <a href="mag-latch-install.html">分步安装教程</a>
+  <a href="mag-latch-demo.html">旧版 A/B 演示</a>
+  <a href="../cad/single-slot-mag-latch-v3/assembly_single_slot_v3.step">总装 STEP</a>
+</header>
+<main>
+  <aside>
+    <div class="heading">
+      <h1>退磁、顶起、插回</h1>
+      <p>V3.1 设计动作演示。样机实测出现托臂未随动、吸头退回时带出转接头。拖动进度可查看预设的零件位置。</p>
+    </div>
+    <div>
+      <div class="magnets">
+        <p><i class="swatch" style="--swatch:#e99a24"></i><strong>固定磁铁</strong>装在壳体底部限位台，就是截图里箭头指的那颗。</p>
+        <p><i class="swatch" style="--swatch:#e54a59"></i><strong>活动磁铁</strong>装在 05 跷跷板的前鼻底面，随跷跷板转动。</p>
+        <p>两颗都是 Ø6 × 3 mm。托面抬起时它们吸合，配合滚轮和 C 钩保持顶起位置。</p>
+        <button id="magnet-focus" type="button" aria-pressed="false">看两颗限位磁铁</button>
+      </div>
+      <div class="switches">
+        <label><input id="xray" type="checkbox" checked>透视外壳</label>
+        <label><input id="show-device" type="checkbox" checked>显示 WiFi</label>
+      </div>
+    </div>
+  </aside>
+  <section class="viewport" aria-label="V3.1 三维动作演示">
+    <div class="scene">
+      <canvas id="canvas" aria-label="可旋转的动作模型"></canvas>
+      <button id="reset" type="button">复位视角</button>
+      <p id="error" role="status" hidden></p>
+    </div>
+    <div class="timeline">
+      <label for="scrub" id="phase-title">WiFi 已落座</label>
+      <p id="phase-detail" aria-live="polite"></p>
+      <input id="scrub" type="range" min="0" max="7" step="0.001" value="0" aria-label="动作进度，可前后拖动">
+      <div class="controls">
+        <button id="play" type="button">播放完整循环</button>
+        <button type="button" data-position="0">落座</button>
+        <button type="button" data-position="1">磁吸头退开</button>
+        <button type="button" data-position="3">顶起保持</button>
+        <button type="button" data-position="6">插回落座</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="mag-latch-install-data.js"></script>
+<script src="mag-latch-v31-scene.js"></script>
+<script src="mag-latch-v31-demo.js"></script>
+</body>
+</html>

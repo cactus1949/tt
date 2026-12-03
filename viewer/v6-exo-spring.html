@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V6 隐藏双弹簧自适应外骨骼 · 25 mm</title>
+<style>
+*{box-sizing:border-box} body{margin:0;color:#213333;background:#edf1ed;font:14px/1.55 "PingFang SC","Microsoft YaHei",sans-serif}button,select,input{font:inherit}button,select{cursor:pointer}
+header{height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:#fafbf7;border-bottom:1px solid #cdd7ce}h1{font-size:19px;letter-spacing:.04em;margin:0}a{color:#365d52}main{display:grid;grid-template-columns:minmax(0,1fr) 310px;height:calc(100dvh - 62px);min-height:540px}.stage{position:relative;min-height:0;background:radial-gradient(ellipse at 53% 38%,#f7f8ef,#dce4df)}canvas{display:block;width:100%;height:100%;touch-action:none}
+.views{position:absolute;top:16px;left:16px;display:flex;gap:4px;flex-wrap:wrap}.views button{box-shadow:0 2px 6px #21333312}button,select{background:#fafbf7;border:1px solid #c1cec5;border-radius:7px;color:inherit;padding:7px 10px}button[aria-pressed=true],button.primary{background:#254f45;color:white;border-color:#254f45}aside{background:#fafbf7;border-left:1px solid #ccd6ce;padding:20px;overflow:auto}h2{font-size:14px;margin:0 0 10px}section+section{margin-top:18px;border-top:1px solid #dce3dc;padding-top:15px}.row{display:flex;gap:7px;align-items:center}.row button{flex:1}.field{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin:8px 0}.field select{padding:4px 7px}input[type=range]{width:100%;accent-color:#376959}output{font-variant-numeric:tabular-nums}.status{position:absolute;left:16px;bottom:16px;background:#f9fbf6ed;border:1px solid #cad6c9;padding:10px 15px;border-radius:9px;pointer-events:none;max-width:calc(100% - 32px)}.status strong{display:block;font-size:15px}.status span,small,p{font-size:12px;color:#53665c}p{margin:7px 0 0}label.chk{display:flex;gap:6px;align-items:center;margin-top:9px;font-size:13px}.fail{position:absolute;top:40%;left:10%;right:10%;background:white;padding:15px}.fail[hidden]{display:none}
+@media(max-width:760px){main{display:flex;flex-direction:column;height:auto}.stage{height:60dvh;min-height:350px}aside{border-left:0}}
+</style>
+</head>
+<body>
+<header><h1>V6 / 隐藏双弹簧自适应版（25 mm）</h1><div><a href="v6-exo-slot.html">← 对比 22 mm 原版</a></div></header>
+<main>
+<div class="stage" id="stage"><canvas id="scene" aria-label="隐藏双弹簧外骨骼 3D 示意图"></canvas>
+<nav class="views" aria-label="视角">
+  <button data-view="explode">背盖爆炸拆解</button>
+  <button data-view="section">双弹簧剖视</button>
+  <button data-view="exterior">外骨骼外观</button>
+  <button data-view="overall">单槽插拔</button>
+  <button data-view="contact">Type-C 插合</button>
+</nav>
+<div class="status"><strong id="phase"></strong><span id="detail"></span></div>
+<div class="fail" hidden id="fail">3D 视图未能启动，请在启用 WebGL 的浏览器打开。</div>
+</div>
+<aside>
+<section>
+  <h2>机型厚度自适应演示</h2>
+  <div class="field"><label for="model">框内机型</label><select id="model">
+    <option value="18.28">WiFi 3 Pro · 18.28 mm</option>
+    <option value="16.20">WiFi 3 · 16.20 mm</option>
+    <option value="14.00">WiFi 3 薄款 · 14.00 mm</option>
+  </select></div>
+  <div class="field">弹簧压缩后长度<output id="springLen"></output></div>
+  <div class="field">浮动压板位移<output id="padShift"></output></div>
+  <div class="field"><label for="explode">背盖展开拆解</label><output id="explodeOut"></output></div>
+  <input type="range" id="explode" min="0" max="100" value="65">
+  <label class="chk"><input id="cut" type="checkbox">沿中线剖开外骨骼看弹簧</label>
+</section>
+<section>
+  <h2>单槽拔插演示</h2>
+  <div class="row"><button class="primary" id="insert">放入</button><button id="remove">上提</button><button id="pause">暂停</button></div>
+  <div class="field"><label for="travel">插入行程</label><output id="progress"></output></div>
+  <input type="range" id="travel" min="0" max="1000" value="1000">
+</section>
+<section>
+  <h2>预组装一体背盖 &amp; 散热说明</h2>
+  <p><a href="../cad/v6-exo-spring/single-slot-spring-X2D.3mf" download>整盘 3MF（5 件）· X2D ↗</a></p>
+  <p><b>打印 3 件，到手 2 件：</b>你自己预组装一次——将 1 根 <code>0.5×6×15 mm</code> 压簧对半剪成 2 根套在背盖导柱上，把橙色 <code>spring-pad</code> 对准 3 根防脱卡柱往下一按“咔哒”锁死，背盖 + 弹簧 + 压板就合成了<b>一整块可挤压的弹性背盖</b>。</p>
+  <p><b>用户零操心：</b>给别人用时只有“前壳 + 弹性背盖”两片，完全接触不到散弹簧，装进 14.0～18.28 mm 任意厚度机器都会自动挤压贴合。</p>
+  <p><b>三窗贯通散热：</b>背盖与压板同步做了左右大窗 + 中梁两簧之间镂空窗，电池背面 &gt;65% 面积直通底部 4010 风道。</p>
+</section>
+</aside>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="v6-exo-spring-data.js"></script>
+<script src="v6-exo-spring.js"></script>
+</body>
+</html>

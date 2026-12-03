@@ -1,0 +1,133 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>单槽托底取机试验座</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#213431;font:16px/1.55 "PingFang SC",system-ui,sans-serif}main{display:grid;grid-template-columns:minmax(0,2fr) minmax(295px,1fr);min-height:100svh}.view{position:relative;background:#e9eee8;min-height:460px}canvas{position:absolute;width:100%;height:100%;display:block;touch-action:none}aside{padding:clamp(24px,4vw,64px);display:flex;flex-direction:column;justify-content:center;gap:18px}h1{font-size:clamp(25px,3vw,43px);line-height:1.16;margin:0}p{margin:0}small{color:#4b635c}button,a{font:inherit}button{border:1px solid #9aada2;border-radius:6px;padding:9px 13px;background:#fff;color:inherit;cursor:pointer}button:disabled{opacity:.55}button.primary{background:#214f46;color:white;padding:14px;font-weight:650}#stage{font-weight:700}label{display:flex;align-items:center;gap:8px}input[type=range]{width:100%;accent-color:#276758}dl{display:grid;grid-template-columns:1fr auto;margin:0;gap:6px;font-size:14px;font-variant-numeric:tabular-nums}dd{margin:0}details{border-top:1px solid #ccd5cb;padding-top:13px}summary{cursor:pointer}.inspect{display:grid;gap:10px;margin-top:12px}.view span{position:absolute;left:18px;bottom:12px;font-size:13px;pointer-events:none}.buttons{display:flex;flex-wrap:wrap;gap:7px}a{color:#26594f}@media(max-width:750px){main{display:flex;flex-direction:column}.view{height:52svh;min-height:310px}aside{gap:12px;padding:20px}}
+</style>
+<main><section class="view"><canvas aria-label="可旋转的单槽 CAD 装配"></canvas><span>拖动旋转 · 滚轮缩放</span></section><aside>
+<h1>单槽托底取机试验座</h1><p id="stage"></p><p id="detail"></p>
+<button class="primary" id="action">按下前方手柄</button>
+<button id="startReturn">从空槽演示放回</button>
+<div class="buttons"><button id="outside">前方视角</button><button id="inside">看下槽滚轮</button><button id="entry">慢看托帽加压</button><button id="lock">看锁舌</button></div>
+<details><summary>检查行程与试制文件</summary><div class="inspect">
+<label for="depth">短柄下压行程</label><input id="depth" type="range" min="0" max="112" value="0" step="1">
+<dl><dt>短柄下压</dt><dd id="d"></dd><dt>托帽设计压缩量</dt><dd id="compression"></dd><dt>托臂销横移</dt><dd id="pin"></dd><dt>吸头水平退量</dt><dd id="back"></dd><dt>机身设计抬升</dt><dd id="lift"></dd></dl>
+<small>标准托帽起始贴合机底，设计压缩量为 0.40 mm。实际托力取决于托帽材料和装配。</small>
+<a href="../cad/press-lift-trial/slot_fit_coupon.stl">三档槽宽试配小样</a><a href="../cad/press-lift-trial/assembly.step">下载装配 STEP</a><a href="../cad/press-lift-trial/试装说明.md">试装说明与打印件</a>
+</div></details></aside></main>
+<script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script><script src="../cad/press-lift-trial/model.js"></script>
+<script>
+const el=id=>document.getElementById(id),canvas=document.querySelector('canvas');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0xe9eee8);
+const scene=new THREE.Scene(),root=new THREE.Group();root.rotation.x=-Math.PI/2;scene.add(root);
+const camera=new THREE.PerspectiveCamera(32,1,.1,1500),controls=new THREE.OrbitControls(camera,canvas);
+scene.add(new THREE.HemisphereLight(0xffffff,0xaaa99a,1.4));
+const sun=new THREE.DirectionalLight(0xffffff,1);sun.position.set(60,110,80);scene.add(sun);
+const groups={};for(const name of ['fixed','rock','back','press','frame','device','latch','spring','bolt_spring']){groups[name]=new THREE.Group();root.add(groups[name])}
+const [py,pz]=trial.pivot;groups.rock.position.set(0,py,pz);
+const decode=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
+const meshes={};
+for(const [name,group,color,v,f] of trial.parts){
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(decode(v,Float32Array),3));g.setIndex(new THREE.BufferAttribute(decode(f,Uint32Array),1));g.computeVertexNormals();
+  const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:.68,metalness:.08}));
+  if(group==='rock')mesh.position.set(0,-py,-pz);groups[group].add(mesh);meshes[name]=mesh;
+}
+let idx=0,engagement=0,removal=0,mode='seated',animation=null;
+function view(type){
+  const entry=type==='entry',inside=type==='inside'||entry,lock=type==='lock';groups.frame.visible=!inside;
+  const device=meshes.wifi.material;device.transparent=entry;device.opacity=entry?.45:1;device.depthWrite=!entry;
+  const plate=meshes['02_press_plate'].material;
+  plate.transparent=inside;plate.opacity=inside?.30:1;plate.depthWrite=!inside;
+  camera.position.set(...(entry?[-63,17,-22]:inside?[105,39,29]:lock?[110,74,37]:[85,126,225]));
+  controls.target.set(...(entry?[0,13,-17]:inside?[15,32,12]:lock?[15,54,-3]:[0,48,0]));controls.update();
+}
+// Display the nominal seated contact by flattening the cap at the device plane.
+const padGeometry=meshes['04_trial_pad'].geometry;
+const padVertices=padGeometry.attributes.position;
+const freePad=padVertices.array.slice();
+function showPadContact(angle,planeZ){
+  const sin=Math.sin(angle),cos=Math.cos(angle);
+  for(let i=0;i<padVertices.count;i++){
+    const k=3*i,y=freePad[k+1],z=freePad[k+2];
+    const height=pz+(y-py)*sin+(z-pz)*cos;
+    const flatten=Math.max(0,height-planeZ);
+    padVertices.setY(i,y-flatten*sin);
+    padVertices.setZ(i,z-flatten*cos);
+  }
+  padVertices.needsUpdate=true;
+  padGeometry.computeVertexNormals();
+}
+function paint(){
+  const [d,a,b,h,pin,nominalCompression]=trial.frames[idx];groups.press.position.z=-d;groups.rock.rotation.x=a*Math.PI/180;
+  groups.spring.scale.y=(14.4-b)/14.4;groups.spring.position.y=-28.8*(1-groups.spring.scale.y);
+  groups.bolt_spring.scale.x=(5.9+3.2*engagement)/5.9;
+  groups.bolt_spring.position.x=34*(1-groups.bolt_spring.scale.x);
+  groups.back.position.y=-b;groups.device.position.z=h+removal;groups.device.visible=mode!=='empty';groups.latch.position.x=-3.2*engagement;
+  const compression=Math.max(0,nominalCompression-removal);
+  showPadContact(groups.rock.rotation.x,trial.floor+h+removal);
+  el('depth').value=idx;for(const [id,val] of [['d',d],['pin',pin],['compression',compression],['back',b],['lift',h]])el(id).textContent=val.toFixed(2)+' mm';
+  const [title,detail]=stageText(d,b,compression);
+  el('stage').textContent=title;
+  el('detail').textContent=detail;
+  el('action').disabled=!!animation;
+  const actions={empty:'放回 Wi-Fi',placed:'拉开锁舌，提柄复位',ready:'拿走 Wi-Fi'};
+  el('action').textContent=animation?'动作中':(actions[mode]||'按下前方手柄');
+  el('startReturn').hidden=mode!=='seated'||!!animation;
+}
+function stageText(d,b,compression){
+  if(mode==='empty')return ['已取出 · 空槽','托臂锁在高位，吸头保持退出。可以把 Wi-Fi 放回。'];
+  if(mode==='placing')return ['放回 Wi-Fi','沿槽壁把设备放到高位托臂上。此时锁舌保持入孔，吸头仍然退开。'];
+  if(mode==='placed')return ['设备已放在托臂上','扶住前柄，拉开锁舌，然后向上提柄，让设备随托臂落座。'];
+  if(mode==='returning'){
+    if(engagement>0)return ['拉开锁舌','扶住前柄，将锁舌完全拉出压板侧孔。'];
+    if(d>trial.stages[2])return ['提柄 · 机身落座','托臂随前柄上提而下降，吸头保持退开。'];
+    if(d>trial.stages[1])return ['机身已落座 · 吸头对接','托帽保持预压，滑块弹簧推动吸头水平靠近小子头。'];
+    return ['提柄到上止点','吸头已对接，托帽逐渐卸去预压。'];
+  }
+  if(engagement===1)return ['松手 · 锁舌已入孔','托臂停在高位，吸头保持退出，可以向上拿走设备。'];
+  if(d===0)return ['就位 · 托帽贴住机底','从设备正前方按紫色手柄，托帽开始压紧。'];
+  if(d<=trial.stages[0])return ['托帽逐渐压紧','标准托帽设计压缩 '+compression.toFixed(2)+' mm。吸头保持原位。'];
+  if(d<=trial.stages[1])return ['保持预压 · 吸头尚未动','托帽设计压缩 '+compression.toFixed(2)+' mm。'];
+  if(d<=trial.stages[2])return ['保持预压 · 吸头退出','吸头已后退 '+b.toFixed(2)+' mm。'];
+  if(d<=trial.stages[3])return ['托起设备','吸头保持退开，托臂抬高。'];
+  return ['到达限位','锁孔与侧销对正。'];
+}
+const end=trial.frames.length-1;
+const takeoutHeight=125;
+function animateAction(kind){
+  animation={start:performance.now(),from:idx,kind};
+  paint();
+}
+function placeDevice(){
+  idx=end;engagement=1;removal=takeoutHeight;mode='placing';
+  animateAction('place');
+}
+el('startReturn').onclick=placeDevice;
+el('action').onclick=()=>{
+  if(mode==='empty')return placeDevice();
+  if(mode==='placed'){mode='returning';return animateAction('return')}
+  animateAction(engagement===1?'remove':'press');
+};
+el('depth').oninput=e=>{animation=null;idx=+e.target.value;engagement=idx===end?1:0;removal=0;mode=idx===end?'ready':'inspect';paint()};
+el('entry').onclick=()=>{idx=0;engagement=removal=0;mode='inspect';view('entry');animation={kind:'entry',start:performance.now()};paint()};
+for(const name of ['outside','inside','lock'])el(name).onclick=()=>view(name);
+function draw(now){
+  if(animation){const sec=(now-animation.start)/1000;
+    if(animation.kind==='entry'){const stop=trial.frames.findIndex(f=>f[0]===trial.stages[1]);idx=Math.round(stop*Math.min(1,sec/2.8));if(idx===stop)animation=null;paint()}
+    else if(animation.kind==='press'){idx=Math.round(animation.from+(end-animation.from)*Math.min(1,sec/2.5));engagement=Math.min(1,Math.max(0,(sec-2.5)/.45));if(engagement===1){mode='ready';animation=null}}
+    else if(animation.kind==='remove'||animation.kind==='place'){
+      const placing=animation.kind==='place',progress=Math.min(1,sec/1.2);
+      removal=takeoutHeight*(placing?1-progress:progress);
+      if(progress===1){mode=placing?'placed':'empty';animation=null}
+    }else if(animation.kind==='return'){
+      engagement=Math.max(0,1-sec/.55);
+      const progress=Math.min(1,Math.max(0,(sec-.55)/3));
+      idx=Math.round(end*(1-progress));
+      if(progress===1){mode='seated';animation=null}
+    }
+    paint();
+  }
+  renderer.render(scene,camera);requestAnimationFrame(draw)
+}
+new ResizeObserver(()=>{camera.aspect=canvas.clientWidth/canvas.clientHeight;camera.updateProjectionMatrix();renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)}).observe(canvas);
+view('outside');paint();requestAnimationFrame(draw)
+</script></html>

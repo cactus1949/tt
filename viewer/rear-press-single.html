@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>后部电源键 · 单槽测试装配</title>
+<link rel="stylesheet" href="assembly-tutorial.css">
+<style>
+  .model-choice { display: grid; gap: 4px; margin: 8px 0 14px; }
+  .model-choice label { font-size: 12px; font-weight: 650; color: var(--muted); }
+  .model-choice select { width: 100%; }
+  #motion-readout { min-height: 1.6em; margin: 9px 0 0; color: var(--green); font-variant-numeric: tabular-nums; }
+  .file-links { display: flex; gap: 8px 10px; flex-wrap: wrap; margin: 12px 0; }
+</style>
+</head>
+<body>
+<header>
+  <strong>单槽测试 · 后部电源键</strong>
+  <a href="mag-latch-install.html">前方压柄弹出装配</a>
+  <a href="../cad/single-slot-rear-press/rear_press_assembly.step">总装 STEP</a>
+</header>
+<main>
+  <aside>
+    <div class="heading">
+      <h1>后部点按装配</h1>
+      <p class="intro">MG90S 带动凸轮，顶针推向 WiFi 电源键，松开后由弹簧复位。先断电组装，最后用实机标定。</p>
+    </div>
+    <div>
+      <div class="model-choice">
+        <label for="device-choice">参考机型</label>
+        <select id="device-choice">
+          <option value="pro">WiFi 3 Pro · 18.28 mm</option>
+          <option value="new">WiFi 3 New · 16.20 mm＋2.1 mm 垫片</option>
+          <option value="thin">WiFi 3 薄款 · 14.00 mm＋4.3 mm 垫片</option>
+        </select>
+      </div>
+      <div class="controls" aria-label="动作选择">
+        <select id="step-select" aria-label="装配动作"></select>
+      </div>
+      <section class="instruction" aria-live="polite">
+        <h2 id="instruction-title">准备测试座</h2>
+        <p id="instruction-text"></p>
+        <div class="check"><strong>装完检查</strong><span id="instruction-check"></span></div>
+        <p id="motion-readout"></p>
+      </section>
+      <details>
+        <summary>打印和试按</summary>
+        <p>夹具和刚性件用 PETG，触头用 TPU 95A。按 STL 预摆方向切片，重点检查夹具水平孔的支撑和毛边。WiFi 3 Pro 直接入槽。WiFi 3 New 或薄款按机型到 PETG 的 optional-shims 文件夹选一片垫片。</p>
+        <p>凸轮演示到参考键首次接触。实测从不压键的待机位开始，逐次小幅增加角度，能触发就停止加行程，再确认复位后触头让开按键。</p>
+        <div class="file-links">
+          <a href="../cad/single-slot-rear-press/rear_press_first_contact.step">首次接触 STEP</a>
+          <a href="../cad/single-slot-rear-press/print/PETG/">PETG 打印件</a>
+          <a href="../cad/single-slot-rear-press/print/TPU-95A/">TPU 95A 打印件</a>
+        </div>
+      </details>
+    </div>
+  </aside>
+  <section class="viewport" aria-label="逐件三维装配">
+    <div class="scene">
+      <canvas id="canvas" aria-label="可旋转的后部点按装配"></canvas>
+      <div class="tools">
+        <span id="model-title">动作 1</span>
+        <button id="reset" type="button">复位视角</button>
+      </div>
+      <p id="error" role="status" hidden></p>
+      <p id="part-caption" role="status" hidden></p>
+    </div>
+    <div class="timeline">
+      <label for="scrub" id="action-title">装配进度</label>
+      <p id="action-description"></p>
+      <input id="scrub" type="range" min="0" step="0.001" value="0" aria-label="装配进度，可前后拖动">
+      <div class="transport">
+        <button id="action-prev" type="button">上个动作</button>
+        <button id="play" type="button">播放本动作</button>
+        <button id="action-next" type="button">下个动作</button>
+        <label class="continuous"><input id="continuous" type="checkbox">连续播放</label>
+        <output id="action-index" for="scrub"></output>
+      </div>
+    </div>
+  </section>
+  <section class="parts-panel" aria-labelledby="parts-heading">
+    <h2 id="parts-heading">本动作所需</h2>
+    <p class="parts-help">悬停或点选可在 3D 里定位零件。</p>
+    <div id="parts-list"></div>
+  </section>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="rear-press-single-data.js"></script>
+<script src="mag-latch-v31-scene.js"></script>
+<script src="assembly-parts-panel.js"></script>
+<script src="rear-press-single.js"></script>
+</body>
+</html>

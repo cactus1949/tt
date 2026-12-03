@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方案 A-v2 · 随身 WiFi (3 Pro / 3 双兼容) + UKey 二合一外骨骼卡带 3D Demo</title>
+<style>
+  :root { --bg:#eef2f6; --panel:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#dbe2ea; --accent:#0284c7; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:13px/1.55 -apple-system,"PingFang SC","Helvetica Neue",sans-serif; }
+  #app { display:grid; grid-template-columns:360px minmax(0,1fr); height:100%; }
+  aside { background:var(--panel); border-right:1px solid var(--line); padding:18px 16px; overflow:auto; }
+  h1 { font-size:17px; margin:0 0 6px; }
+  .tag { display:inline-block; color:var(--accent); background:#e0f2fe; border-radius:4px; padding:2px 8px; font-size:11px; font-weight:600; margin-bottom:10px; }
+  .box { background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:10px 0; font-size:12px; color:#334155; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:11px; font-weight:600; }
+  input[type=range] { width:100%; margin:5px 0; accent-color:var(--accent); }
+  label.chk { display:flex; align-items:center; gap:8px; margin:6px 0; cursor:pointer; }
+  .seg { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:8px 0; }
+  button.act { border:1px solid var(--line); background:#fff; border-radius:7px; padding:7px 8px; cursor:pointer; font-weight:600; color:var(--ink); font-size:12px; }
+  button.act:hover { background:#f1f5f9; }
+  button.act.active { background:#0f172a; color:#fff; border-color:#0f172a; }
+  .dims { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
+  .dim { background:#fff; border:1px solid var(--line); border-radius:6px; padding:6px 8px; }
+  .dim b { display:block; font-size:12.5px; color:#0f172a; }
+  .dim span { font-size:11px; color:var(--muted); }
+  code { background:#e2e8f0; padding:1px 4px; border-radius:3px; font-size:11px; }
+  main { position:relative; min-width:0; }
+  #view { width:100%; height:100%; display:block; }
+  #hud { position:absolute; left:14px; bottom:12px; color:var(--muted); font-size:12px; background:rgba(255,255,255,0.85); padding:5px 10px; border-radius:6px; border:1px solid var(--line); }
+  @media (max-width:860px) { #app { grid-template-columns:1fr; } main { height:58svh; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h1>WiFi + UKey 二合一外骨骼卡带</h1>
+    <span class="tag">3 Pro / WiFi 3 双兼容 · 内嵌 UKey 弹匣 · 底置 Type-C</span>
+
+    <div class="box">
+      出门只带这一整块（<b>WiFi + UKey 一体收纳绝不丢</b>，底部就是标准 Type-C）；回工位 1 秒弹出 UKey 插上工作站顶面 USB-A，卡带直接像 Switch 一样垂直插进底座！
+      <div class="dims">
+        <div class="dim"><span>二合一外轮廓</span><b>114.0 × 78.6 × 23.0 mm</b></div>
+        <div class="dim"><span>工作站单槽外宽</span><b>32.3 mm（6 槽仍 ≤254）</b></div>
+      </div>
+    </div>
+
+    <div class="row"><span>一键切换使用场景</span></div>
+    <div class="seg">
+      <button class="act active" id="modePortable">🎒 出门随身（一整块）</button>
+      <button class="act" id="modeDock">🖥️ 工作站插合（UKey 上台）</button>
+    </div>
+
+    <div class="row"><span>装入随身 WiFi 机型切换</span></div>
+    <div class="seg">
+      <button class="act active" id="devProBtn">WiFi 3 Pro (18.3 mm)</button>
+      <button class="act" id="devW3Btn">WiFi 3 (16.2 mm + 垫框)</button>
+    </div>
+
+    <div class="row"><span>卡带插拔底座行程</span><output id="dockOut">已插合</output></div>
+    <input id="dockSlide" type="range" min="0" max="75" step="0.5" value="0">
+
+    <div class="row"><span>UKey 转移演示（侧仓 → 工作站顶口）</span><output id="ukeyOut">收纳在侧仓</output></div>
+    <input id="ukeySlide" type="range" min="0" max="100" step="1" value="0">
+
+    <div class="row"><span>结构炸开检视（FPC / 垫框 / 假 USB-A 口）</span><output id="expOut">0%</output></div>
+    <input id="explode" type="range" min="0" max="100" step="1" value="0">
+
+    <label class="chk"><input id="showDock" type="checkbox">显示 Switch 式工作站单槽（含后排 UKey 顶口）</label>
+    <label class="chk"><input id="xray" type="checkbox">外骨骼半透明（透视 FPC + UKey 弹匣 + 垫框）</label>
+    <label class="chk"><input id="dockXray" type="checkbox">工作站半透明（看浮动公头 + 舵机顶针窗）</label>
+
+    <div class="seg" style="margin-top:8px;">
+      <button class="act" id="vIso">3/4 全景</button>
+      <button class="act" id="vUkey">看右侧 UKey 弹匣</button>
+      <button class="act" id="vBot">仰视底部 C 口</button>
+      <button class="act" id="vBack">背面看 WiFi 3 垫框</button>
+    </div>
+
+    <div class="box" style="margin-top:10px;">
+      <b>独立概念目录（零改动原 v6）：</b><br>
+      <code>cad/concept-exoskeleton-v2-ukey/out/</code>
+    </div>
+  </aside>
+  <main>
+    <canvas id="view"></canvas>
+    <div id="hud">左键旋转 · 滚轮缩放 · 右键平移 · 点上方「工作站插合」可看 UKey 抽出插上高台 + 卡带落座完整动效！</div>
+  </main>
+</div>
+
+<script src="../../viewer/vendor/three.min.js"></script>
+<script src="../../viewer/vendor/OrbitControls.js"></script>
+<script src="exo-v2-data.js"></script>
+<script>
+(() => {
+  const D = window.EXO_V2;
+  if (!D) { document.body.textContent = "缺少 exo-v2-data.js"; return; }
+  const decode = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+
+  const canvas = document.getElementById("view");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0xeef2f6, 1);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(34, 1, 1, 2000);
+  camera.up.set(0, 0, 1);
+
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.target.set(0, 36, 42);
+  camera.position.set(175, -105, 118);
+  controls.update();
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.74));
+  const dl1 = new THREE.DirectionalLight(0xffffff, 0.76);
+  dl1.position.set(160, -150, 220);
+  scene.add(dl1);
+  const dl2 = new THREE.DirectionalLight(0xcbd5e1, 0.45);
+  dl2.position.set(-160, 180, -80);
+  scene.add(dl2);
+
+  const grid = new THREE.GridHelper(280, 28, 0xcbd5e1, 0xdbe2ea);
+  grid.rotation.x = Math.PI / 2;
+  grid.position.set(0, 38, -36.2);
+  scene.add(grid);
+
+  const meshes = {};
+  for (const p of D.parts) {
+    const g = new THREE.BufferGeometry();
+    const s = D.geoms[p.geom];
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(decode(s.pos)), 3));
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(decode(s.idx)), 1));
+    g.computeVertexNormals();
+    const isMetal = p.id.includes("metal") || p.id.includes("plug") || p.id.includes("bezel");
+    const mat = new THREE.MeshStandardMaterial({
+      color: p.color,
+      roughness: isMetal ? 0.30 : 0.62,
+      metalness: isMetal ? 0.75 : 0.08,
+    });
+    const m = new THREE.Mesh(g, mat);
+    scene.add(m);
+    meshes[p.id] = m;
+  }
+
+  let devMode = "pro";
+  const dockSlide = document.getElementById("dockSlide");
+  const ukeySlide = document.getElementById("ukeySlide");
+  const explode = document.getElementById("explode");
+  const showDock = document.getElementById("showDock");
+  const xray = document.getElementById("xray");
+  const dockXray = document.getElementById("dockXray");
+
+  function sync() {
+    const dz = parseFloat(dockSlide.value);
+    const ut = parseFloat(ukeySlide.value) / 100;
+    const ex = parseFloat(explode.value) / 100;
+
+    document.getElementById("dockOut").textContent = !showDock.checked ? "随身独立" : (dz < 0.5 ? "已插合 (0 mm)" : `提起 +${dz.toFixed(1)} mm`);
+    document.getElementById("ukeyOut").textContent = ut < 0.05 ? "收纳在侧仓" : (ut > 0.95 ? "已插上工作站顶口" : `转移中 ${Math.round(ut*100)}%`);
+    document.getElementById("expOut").textContent = `${Math.round(ex * 100)}%`;
+
+    // UKey 抛物线转移轨迹：0 -> 0.45 垂直抽出侧仓 (+65mm), 0.45 -> 0.75 后移到工作站顶口上方, 0.75 -> 1.0 垂直插入顶面 USB-A!
+    const [dxU, dyU, dzU] = D.ukeyDockDelta;
+    let ux = 0, uy = 0, uz = 0;
+    if (ut <= 0.45) {
+      const k = ut / 0.45;
+      uz = 68 * k;
+    } else if (ut <= 0.75) {
+      const k = (ut - 0.45) / 0.30;
+      uy = dyU * k;
+      uz = 68;
+    } else {
+      const k = (ut - 0.75) / 0.25;
+      uy = dyU;
+      uz = 68 + (dzU - 68) * k;
+    }
+
+    for (const p of D.parts) {
+      const m = meshes[p.id];
+      const isDock = p.group === "dock";
+      let vis = true;
+      if (isDock) vis = showDock.checked;
+      if (p.group === "dev_pro") vis = (devMode === "pro");
+      if (p.group === "dev_w3") vis = (devMode === "w3");
+      m.visible = vis;
+
+      const liftZ = isDock ? 0 : (p.group === "ukey" ? dz * (1 - ut) : dz);
+      const uOffY = p.group === "ukey" ? uy : 0;
+      const uOffZ = p.group === "ukey" ? uz : 0;
+
+      m.position.set(
+        p.explode[0] * ex,
+        p.explode[1] * ex + uOffY,
+        liftZ + p.explode[2] * ex + uOffZ
+      );
+
+      if (p.group === "exo") {
+        m.material.transparent = xray.checked;
+        m.material.opacity = xray.checked ? 0.26 : 1.0;
+        m.material.depthWrite = !xray.checked;
+      }
+      if (p.id === "dock_base") {
+        m.material.transparent = dockXray.checked;
+        m.material.opacity = dockXray.checked ? 0.24 : 1.0;
+        m.material.depthWrite = !dockXray.checked;
+      }
+    }
+  }
+
+  let anim = null;
+  function go(tDock, tUkey, tExp) { anim = { d: tDock, u: tUkey, e: tExp }; }
+
+  dockSlide.oninput = () => { anim = null; sync(); };
+  ukeySlide.oninput = () => { anim = null; sync(); };
+  explode.oninput = () => { anim = null; sync(); };
+  showDock.onchange = sync;
+  xray.onchange = sync;
+  dockXray.onchange = sync;
+
+  const modePortable = document.getElementById("modePortable");
+  const modeDock = document.getElementById("modeDock");
+  modePortable.onclick = () => {
+    modePortable.classList.add("active"); modeDock.classList.remove("active");
+    showDock.checked = false; go(0, 0, 0); sync();
+  };
+  modeDock.onclick = () => {
+    modeDock.classList.add("active"); modePortable.classList.remove("active");
+    showDock.checked = true; go(0, 100, 0); sync();
+  };
+
+  const devProBtn = document.getElementById("devProBtn");
+  const devW3Btn = document.getElementById("devW3Btn");
+  devProBtn.onclick = () => { devMode = "pro"; devProBtn.classList.add("active"); devW3Btn.classList.remove("active"); sync(); };
+  devW3Btn.onclick = () => { devMode = "w3"; devW3Btn.classList.add("active"); devProBtn.classList.remove("active"); sync(); };
+
+  function setCam(pos, tgt) { camera.position.set(...pos); controls.target.set(...tgt); controls.update(); }
+  document.getElementById("vIso").onclick = () => setCam([175, -105, 118], [0, 36, 42]);
+  document.getElementById("vUkey").onclick = () => setCam([145, 155, 85], [0, 58, 56]);
+  document.getElementById("vBot").onclick = () => { showDock.checked = false; sync(); setCam([95, -75, -92], [0, 32, 24]); };
+  document.getElementById("vBack").onclick = () => { devW3Btn.click(); setCam([-175, -60, 75], [0, 32, 42]); };
+
+  function resize() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    camera.aspect = r.width / Math.max(1, r.height);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  sync();
+
+  (function loop() {
+    requestAnimationFrame(loop);
+    if (anim) {
+      const cd = parseFloat(dockSlide.value), cu = parseFloat(ukeySlide.value), ce = parseFloat(explode.value);
+      const nd = cd + (anim.d - cd) * 0.14;
+      const nu = cu + (anim.u - cu) * 0.10;
+      const ne = ce + (anim.e - ce) * 0.14;
+      dockSlide.value = nd; ukeySlide.value = nu; explode.value = ne;
+      if (Math.abs(nd - anim.d) < 0.2 && Math.abs(nu - anim.u) < 0.4 && Math.abs(ne - anim.e) < 0.4) {
+        dockSlide.value = anim.d; ukeySlide.value = anim.u; explode.value = anim.e;
+        anim = null;
+      }
+      sync();
+    }
+    controls.update();
+    renderer.render(scene, camera);
+  })();
+})();
+</script>
+</body>
+</html>

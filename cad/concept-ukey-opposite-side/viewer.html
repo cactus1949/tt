@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UKey 对侧收纳仓</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f8f9f6;
+    --ink: #182729;
+    --muted: #536667;
+    --line: #dbe2dc;
+    --green: #126455;
+    --pale: #e6f1e9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); background: var(--paper);
+    font: 14px/1.55 "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #137061; outline-offset: 3px; }
+  header {
+    display: flex; justify-content: space-between; gap: 16px; align-items: baseline;
+    padding: 15px clamp(18px, 3vw, 52px); border-bottom: 1px solid var(--line);
+    font-weight: 650;
+  }
+  header span + span { font-size: 12px; color: var(--muted); font-weight: 500; }
+  main {
+    display: grid; grid-template-columns: minmax(280px, 350px) minmax(0, 1fr);
+    gap: clamp(22px, 3vw, 46px); padding: clamp(20px, 3vw, 52px);
+    margin: 0 auto; max-width: 1680px; min-height: calc(100svh - 54px);
+  }
+  .panel { align-self: center; }
+  h1 { margin: 0; font-size: clamp(32px, 3.55vw, 56px); line-height: 1.12; letter-spacing: -.06em; }
+  .intro { margin: 17px 0 25px; color: var(--muted); max-width: 24em; }
+  .interaction { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 19px; }
+  #action {
+    display: flex; justify-content: space-between; align-items: center; min-height: 49px;
+    background: var(--green); color: white; border: 0; border-radius: 8px;
+    padding: 0 16px; font-weight: 650; text-align: left;
+  }
+  #action:hover { background: #0c5246; }
+  #action-arrow { font-size: 21px; line-height: 1; }
+  .stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .stages button, .stage-tools button, #quick-mount {
+    min-height: 36px; padding: 5px 8px; background: #fdfefc; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 6px;
+  }
+  .stages button[aria-pressed="true"], .stage-tools button[aria-pressed="true"], #quick-mount[aria-pressed="true"] {
+    border-color: #95baac; background: var(--pale); color: var(--green); font-weight: 640;
+  }
+  #quick-mount { width: 100%; margin-top: 16px; text-align: left; padding-inline: 12px; }
+  button:disabled { opacity: .55; cursor: default; }
+  #status { margin: 0; min-height: 44px; color: var(--muted); font-size: 13px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 21px; color: var(--muted); font-size: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 9px; height: 9px; border-radius: 3px; background: var(--swatch); }
+  details { margin-top: 18px; color: var(--muted); font-size: 12px; }
+  details summary { cursor: pointer; color: var(--green); }
+  details p { margin: 7px 0 0; }
+  details a { color: var(--green); }
+  .motion { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; font-size: 12px; }
+  #lift { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--green); }
+  output { color: var(--green); font-variant-numeric: tabular-nums; }
+  .viewport {
+    position: relative; min-height: 600px; border: 1px solid var(--line); border-radius: 14px;
+    overflow: hidden; background: #ecf1ec;
+  }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .stage-tools {
+    position: absolute; top: 14px; right: 14px; display: flex; gap: 6px; pointer-events: none;
+  }
+  .stage-tools button { pointer-events: auto; font-size: 12px; padding-inline: 10px; }
+  .hint {
+    position: absolute; bottom: 12px; right: 14px; left: 14px; pointer-events: none;
+    color: #48605f; font-size: 12px; text-align: right;
+  }
+  #stage-label {
+    position: absolute; top: 16px; left: 16px; color: var(--green);
+    border: 1px solid #b1ccbf; background: #f2f9f2; border-radius: 4px;
+    padding: 4px 8px; font-size: 12px; pointer-events: none;
+  }
+  #error { position: absolute; top: 40%; inset-inline: 16px; text-align: center; }
+  @media (max-width: 800px) {
+    main { grid-template-columns: 1fr; gap: 12px; min-height: auto; padding: 16px; }
+    .panel { display: contents; }
+    .heading { padding: 3px 0 0; }
+    .intro { margin: 9px 0 0; max-width: none; }
+    .viewport { grid-row: 2; min-height: clamp(330px, 53svh, 530px); }
+    .interaction { padding-top: 0; border-top: 0; }
+    .stage-tools { right: 8px; gap: 4px; }
+    .stage-tools button { padding-inline: 6px; }
+    #stage-label { left: 8px; }
+    .legend { margin: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header><span>WiFi 外骨骼 / UKey 对侧收纳仓</span><span>1:1 机构样件</span></header>
+<main>
+  <aside class="panel">
+    <div class="heading">
+      <h1>UKey 对侧<br>收纳仓</h1>
+      <p class="intro">排线侧的 UKey 仓沿主框滑槽快装。拇指上推取用，从顶部插回，按到底自锁。</p>
+    </div>
+    <div class="interaction">
+      <button id="action" type="button"><span id="action-label">上推滑块</span><span id="action-arrow" aria-hidden="true">↑</span></button>
+      <div class="stages" role="group" aria-label="操作状态">
+        <button type="button" data-state="0" aria-pressed="true">已锁</button>
+        <button type="button" data-state="1" aria-pressed="false">推出</button>
+        <button type="button" data-state="2" aria-pressed="false">取出</button>
+      </div>
+      <p id="status" aria-live="polite"></p>
+      <div class="motion">
+        <label for="lift">滑块行程</label><output id="lift-value" for="lift">0.0 mm</output>
+        <input id="lift" type="range" min="0" max="18.5" step="0.1" value="0">
+      </div>
+      <div class="legend" aria-label="零件颜色">
+        <span><i class="dot" style="--swatch:#39c2aa"></i>滑块和托叉</span>
+        <span><i class="dot" style="--swatch:#e5a84b"></i>锁舌</span>
+        <span><i class="dot" style="--swatch:#18252d"></i>UKey</span>
+      </div>
+    </div>
+    <button id="quick-mount" type="button" aria-pressed="false">拆开看导轨</button>
+    <details>
+      <summary>尺寸与样件装配</summary>
+      <p>沿用 58 × 20 × 9.5 mm 的 UKey 基准。闭合总宽 92.3 mm，推块比仓体外平面低 1.4 mm。</p>
+      <p>将收纳仓对准两个燕尾槽口，从侧面推入，再下滑 7.5 mm 到底。从仓体外面拧入两颗 M2 × 6 自攻螺丝。卸下螺丝后，可逆向滑出整仓，检修 Type-C 排线。</p>
+      <p>锁舌回位弹簧的预留外径为 2.4 mm，装机长度 5.3 mm，压缩到 2.5 mm。两片 TPU 防晃条的压量、磁铁保持力和按压力需要用实物调试。</p>
+      <p>主框外轮廓采用 R8 圆角和 C1.2 边缘倒角。</p>
+      <p><a href="out/locked.step">装配 STEP</a> · <a href="out/separated.step">分体 STEP</a></p>
+    </details>
+  </aside>
+  <section class="viewport" aria-label="UKey 三维机构">
+    <canvas id="view" aria-label="可旋转的 UKey 三维模型"></canvas>
+    <span id="stage-label" aria-hidden="true">已锁</span>
+    <div class="stage-tools">
+      <button id="power-side" type="button" aria-pressed="false">电源键侧</button>
+      <button id="xray" type="button" aria-pressed="false">透视外壳</button>
+      <button id="closeup" type="button" aria-pressed="false">机构特写</button>
+    </div>
+    <p id="error" role="alert" hidden></p>
+    <div class="hint">拖动旋转 · 滚轮缩放 · 可点滑块或 UKey</div>
+  </section>
+</main>
+<script src="../../viewer/vendor/three.min.js"></script>
+<script src="../../viewer/vendor/OrbitControls.js"></script>
+<script src="thumb-eject-data.js"></script>
+<script src="../concept-ukey-thumb-eject/viewer.js"></script>
+</body>
+</html>
